@@ -1,0 +1,102 @@
+import type { Product, SocialLinkItem } from '../types';
+
+export const DEFAULT_TAMARIND_PRODUCT: Product = {
+  id: '11111111-1111-4111-8111-111111111101',
+  slug: 'organic-seedless-tamarind',
+  sku: 'TAM-500G',
+  name: 'Sindhuja Fin Seedless Tamarind',
+  subtitle: 'Hand-deseeded dark heirloom imli • Available in 250g, 500g & 1kg',
+  description:
+    'Harvested from heirloom trees in Dharmapuri, naturally sun-cured and hand-deseeded with zero preservatives, zero added salt, and zero artificial color. Rich, tangy depth for sambar, rasam, puliyodarai, chutneys, and marinades.',
+  origin: 'Dharmapuri, Tamil Nadu',
+  ingredients: '100% Organic Sun-Dried Seedless Tamarind (No Seeds, No Husk, No Preservatives)',
+  certifications: ['100% Seedless', 'Zero Preservatives', 'Sun-Cured', 'FSSAI Certified'],
+  category_slug: 'tamarind',
+  price_inr: 299,
+  compare_at_price_inr: 360,
+  weight_label: '500g',
+  stock_qty: 150,
+  is_available: true,
+  is_featured: true,
+  is_reel_featured: true,
+  reel_url: 'https://instagram.com',
+  image_url: '/images/tamarind/tamarind-pack-gold.jpg',
+  gallery_urls: [
+    '/images/tamarind/tamarind-pack-gold.jpg',
+    '/images/tamarind/tamarind-label-green.jpg',
+    '/images/tamarind/tamarind-art-terracotta.jpg',
+    '/images/tamarind/tamarind-art-maroon.jpg',
+    '/images/tamarind/tamarind-art-maroon-2.jpg',
+  ],
+  variants: [
+    {
+      id: 'var-250g',
+      sku: 'TAM-250G',
+      label: '250g',
+      pack_subtitle: 'Starter Pack • Ideal for trying or small kitchens',
+      price_inr: 169,
+      compare_at_price_inr: 210,
+      stock_qty: 120,
+      is_default: false,
+    },
+    {
+      id: 'var-500g',
+      sku: 'TAM-500G',
+      label: '500g',
+      pack_subtitle: 'Most Popular • Everyday sambar & rasam essential',
+      price_inr: 299,
+      compare_at_price_inr: 360,
+      stock_qty: 150,
+      is_default: true,
+    },
+    {
+      id: 'var-1kg',
+      sku: 'TAM-1KG',
+      label: '1kg',
+      pack_subtitle: 'Family Value Pack • Best price per gram',
+      price_inr: 549,
+      compare_at_price_inr: 680,
+      stock_qty: 90,
+      is_default: false,
+    },
+  ],
+};
+
+export const DEFAULT_SOCIAL_LINKS: SocialLinkItem[] = [
+  {
+    id: 'sl-250g',
+    title: 'Sindhuja Fin Tamarind 250g (₹169)',
+    subtitle: 'Hand-deseeded starter pack • Fresh batch',
+    badge: '250G PACK',
+    target_url:
+      '/product/organic-seedless-tamarind?variant=TAM-250G&utm_source=instagram&utm_medium=bio_link&utm_campaign=tamarind_250g',
+    platform: 'instagram',
+    product_slug: 'organic-seedless-tamarind',
+    image_url: '/images/tamarind/tamarind-label-green.jpg',
+    sort_order: 1,
+  },
+  {
+    id: 'sl-500g',
+    title: 'Sindhuja Fin Tamarind 500g (₹299)',
+    subtitle: 'Most popular pack for daily South Indian cooking',
+    badge: 'MOST POPULAR',
+    target_url:
+      '/product/organic-seedless-tamarind?variant=TAM-500G&utm_source=instagram&utm_medium=bio_link&utm_campaign=tamarind_500g',
+    platform: 'instagram',
+    product_slug: 'organic-seedless-tamarind',
+    image_url: '/images/tamarind/tamarind-pack-gold.jpg',
+    sort_order: 2,
+  },
+  {
+    id: 'sl-1kg',
+    title: 'Sindhuja Fin Tamarind 1kg (₹549)',
+    subtitle: 'Save ₹131 • Family value pouch',
+    badge: 'BEST VALUE',
+    target_url:
+      '/product/organic-seedless-tamarind?variant=TAM-1KG&utm_source=instagram&utm_medium=bio_link&utm_campaign=tamarind_1kg',
+    platform: 'instagram',
+    product_slug: 'organic-seedless-tamarind',
+    image_url: '/images/tamarind/tamarind-art-terracotta.jpg',
+    sort_order: 3,
+  },
+];

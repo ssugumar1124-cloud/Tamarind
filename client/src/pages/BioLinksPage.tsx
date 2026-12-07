@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BRAND_CONFIG } from '../config/brand';
 import { useCart } from '../context/CartContext';
+import { DEFAULT_SOCIAL_LINKS, DEFAULT_TAMARIND_PRODUCT } from '../data/defaultCatalog';
 import { api } from '../lib/api';
 import { buildWhatsAppLink } from '../lib/whatsapp';
 import type { Product, SocialLinkItem } from '../types';
@@ -13,8 +14,8 @@ import type { Product, SocialLinkItem } from '../types';
  */
 export function BioLinksPage() {
   const { addItem, totalItems, openCart } = useCart();
-  const [links, setLinks] = useState<SocialLinkItem[]>([]);
-  const [tamarindProduct, setTamarindProduct] = useState<Product | null>(null);
+  const [links, setLinks] = useState<SocialLinkItem[]>(DEFAULT_SOCIAL_LINKS);
+  const [tamarindProduct, setTamarindProduct] = useState<Product | null>(DEFAULT_TAMARIND_PRODUCT);
   const [handle, setHandle] = useState(BRAND_CONFIG.instagramHandle);
 
   useEffect(() => {
@@ -26,7 +27,10 @@ export function BioLinksPage() {
           setTamarindProduct(res.reel_products[0] ?? null);
           setHandle(res.instagram_handle);
         })
-        .catch(() => {});
+        .catch(() => {
+          setLinks(DEFAULT_SOCIAL_LINKS);
+          setTamarindProduct(DEFAULT_TAMARIND_PRODUCT);
+        });
     };
     fetchBio();
     window.addEventListener('focus', fetchBio);

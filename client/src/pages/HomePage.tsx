@@ -5,34 +5,37 @@ import { Hero } from '../components/Hero';
 import { Navbar } from '../components/Navbar';
 import { SocialProofSection } from '../components/SocialProofSection';
 import { useCart } from '../context/CartContext';
+import { DEFAULT_TAMARIND_PRODUCT } from '../data/defaultCatalog';
 import { api } from '../lib/api';
 import { buildProductWhatsAppUrl } from '../lib/whatsapp';
 import type { Product, ProductVariant } from '../types';
 
 export function HomePage() {
   const { addItem } = useCart();
-  const [product, setProduct] = useState<Product | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [dataSource, setDataSource] = useState<string>('');
+  const [product, setProduct] = useState<Product>(DEFAULT_TAMARIND_PRODUCT);
+  const [dataSource, setDataSource] = useState<string>('syncing...');
 
   useEffect(() => {
     const fetchCatalog = () => {
       api
         .getProducts()
         .then((res) => {
-          setProduct(res.products[0] ?? null);
-          setDataSource(res.source);
+          if (res.products[0]) {
+            setProduct(res.products[0]);
+            setDataSource(res.source);
+          }
         })
-        .finally(() => setLoading(false));
+        .catch(() => {
+          setDataSource('offline');
+        });
     };
 
-    setLoading(true);
     fetchCatalog();
     window.addEventListener('focus', fetchCatalog);
     return () => window.removeEventListener('focus', fetchCatalog);
   }, []);
 
-  const variants: ProductVariant[] = product?.variants ?? [];
+  const variants: ProductVariant[] = product.variants ?? [];
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -61,15 +64,8 @@ export function HomePage() {
         </div>
 
         {/* 3 Pack Size Cards: 250g, 500g, 1kg */}
-        {loading || !product ? (
-          <div className="grid gap-6 sm:grid-cols-3">
-            {[1, 2, 3].map((n) => (
-              <div key={n} className="h-96 animate-pulse rounded-2xl border border-sand bg-sand/40" />
-            ))}
-          </div>
-        ) : (
-          <div className="grid gap-6 md:grid-cols-3">
-            {variants.map((variant) => {
+        <div className="grid gap-6 md:grid-cols-3">
+          {variants.map((variant) => {
               const discountPct =
                 variant.compare_at_price_inr && variant.compare_at_price_inr > variant.price_inr
                   ? Math.round(
@@ -195,9 +191,8 @@ export function HomePage() {
                   </div>
                 </article>
               );
-            })}
-          </div>
-        )}
+          })}
+        </div>
 
         {/* Single-product Quality Promise Strip */}
         <section className="mt-14 grid gap-6 rounded-3xl border border-sand bg-white p-6 sm:grid-cols-3 sm:p-8">
@@ -228,7 +223,7 @@ export function HomePage() {
         </section>
       </main>
 
-      {product && <SocialProofSection product={product} />}
+      <SocialProofSection product={product} />
     </div>
   );
 }

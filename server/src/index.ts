@@ -13,9 +13,13 @@ import { trackingRouter } from './routes/tracking.js';
 
 const app = express();
 
-const allowedOrigins = env.CLIENT_ORIGIN.split(',')
-  .map((o) => o.trim().replace(/\/+$/, ''))
-  .filter(Boolean);
+const allowedOrigins = Array.from(
+  new Set(
+    [...env.CLIENT_ORIGIN.split(','), env.STORE_URL]
+      .map((o) => o.trim().replace(/\/+$/, ''))
+      .filter(Boolean),
+  ),
+);
 
 app.use(helmet());
 app.use(
@@ -26,7 +30,11 @@ app.use(
         return;
       }
       const normalized = origin.replace(/\/+$/, '');
-      if (allowedOrigins.includes('*') || allowedOrigins.includes(normalized)) {
+      if (
+        allowedOrigins.includes('*') ||
+        allowedOrigins.includes(normalized) ||
+        normalized.endsWith('.vercel.app')
+      ) {
         callback(null, true);
         return;
       }

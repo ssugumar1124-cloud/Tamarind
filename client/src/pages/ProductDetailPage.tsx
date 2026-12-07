@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Navbar } from '../components/Navbar';
 import { useCart } from '../context/CartContext';
+import { DEFAULT_TAMARIND_PRODUCT } from '../data/defaultCatalog';
 import { trackCommerceEvent } from '../lib/analytics';
 import { api } from '../lib/api';
 import { buildProductWhatsAppUrl } from '../lib/whatsapp';
@@ -49,7 +50,20 @@ export function ProductDetailPage() {
           contentIds: [matched ? matched.sku : res.product.sku],
         });
       })
-      .catch(() => setProduct(null))
+      .catch(() => {
+        if (targetSlug === DEFAULT_TAMARIND_PRODUCT.slug) {
+          setProduct(DEFAULT_TAMARIND_PRODUCT);
+          const variants = DEFAULT_TAMARIND_PRODUCT.variants;
+          const matched =
+            (requestedVariantSku && variants.find((v) => v.sku === requestedVariantSku)) ||
+            variants.find((v) => v.is_default) ||
+            variants[0];
+          setSelectedVariant(matched);
+          setActiveImage(packImageForSku(matched?.sku, DEFAULT_TAMARIND_PRODUCT.image_url));
+        } else {
+          setProduct(null);
+        }
+      })
       .finally(() => setLoading(false));
   }, [slug, requestedVariantSku]);
 

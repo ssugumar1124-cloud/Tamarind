@@ -897,6 +897,9 @@ export function App() {
                         className="w-full rounded-xl border border-sand bg-cream px-3 py-2"
                       >
                         <option value="/links">/links (Bio Page)</option>
+                        <option value="/?order=TAM-500G">Express Order 500g (Direct Form)</option>
+                        <option value="/?order=TAM-250G">Express Order 250g (Direct Form)</option>
+                        <option value="/?order=TAM-1KG">Express Order 1kg (Direct Form)</option>
                         <option value="/">/ (Storefront)</option>
                         <option value="/product/organic-seedless-tamarind?variant=TAM-250G">
                           Tamarind 250g

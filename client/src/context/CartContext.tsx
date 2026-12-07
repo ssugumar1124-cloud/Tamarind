@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { trackCommerceEvent } from '../lib/analytics';
 import { api } from '../lib/api';
 import type { CartItem, Product, ProductVariant } from '../types';
@@ -6,13 +6,17 @@ import type { CartItem, Product, ProductVariant } from '../types';
 interface CartContextValue {
   items: CartItem[];
   isCartOpen: boolean;
+  isCheckoutOpen: boolean;
   totalItems: number;
   subtotalInr: number;
   shippingInr: number;
   totalInr: number;
   openCart: () => void;
   closeCart: () => void;
+  openCheckout: () => void;
+  closeCheckout: () => void;
   addItem: (product: Product, variant?: ProductVariant, quantity?: number) => void;
+  expressOrder: (product: Product, variant?: ProductVariant, quantity?: number) => void;
   updateQuantity: (variantSku: string, quantity: number) => void;
   removeItem: (variantSku: string) => void;
   clearCart: () => void;
@@ -49,6 +53,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   });
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
 
   useEffect(() => {
     localStorage.setItem(CART_KEY, JSON.stringify(items));
@@ -76,7 +81,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('focus', syncCartPrices);
   }, []);
 
-  const addItem = (product: Product, variant?: ProductVariant, quantity = 1) => {
+  const addItem = useCallback((product: Product, variant?: ProductVariant, quantity = 1) => {
     const chosen = resolveVariant(product, variant);
 
     setItems((prev) => {
@@ -96,11 +101,28 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       valueInr: chosen.price_inr * quantity,
       contentIds: [chosen.sku],
     });
-  };
+  }, []);
 
-  const updateQuantity = (variantSku: string, quantity: number) => {
+  const expressOrder = useCallback((product: Product, variant?: ProductVariant, quantity = 1) => {
+    const chosen = resolveVariant(product, variant);
+
+    setItems((prev) => {
+      const existing = prev.find((i) => i.variant.sku === chosen.sku);
+      if (existing) return prev;
+      return [...prev, { product, variant: chosen, quantity: Math.min(quantity, chosen.stock_qty) }];
+    });
+    setIsCartOpen(false);
+    setIsCheckoutOpen(true);
+
+    trackCommerceEvent('InitiateCheckout', {
+      valueInr: chosen.price_inr * quantity,
+      contentIds: [chosen.sku],
+    });
+  }, []);
+
+  const updateQuantity = useCallback((variantSku: string, quantity: number) => {
     if (quantity <= 0) {
-      removeItem(variantSku);
+      setItems((prev) => prev.filter((i) => i.variant.sku !== variantSku));
       return;
     }
     setItems((prev) =>
@@ -110,13 +132,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           : i,
       ),
     );
-  };
+  }, []);
 
-  const removeItem = (variantSku: string) => {
+  const removeItem = useCallback((variantSku: string) => {
     setItems((prev) => prev.filter((i) => i.variant.sku !== variantSku));
-  };
+  }, []);
 
-  const clearCart = () => setItems([]);
+  const clearCart = useCallback(() => setItems([]), []);
 
   const summary = useMemo(() => {
     const totalItems = items.reduce((sum, i) => sum + i.quantity, 0);
@@ -131,10 +153,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       value={{
         items,
         isCartOpen,
+        isCheckoutOpen,
         ...summary,
         openCart: () => setIsCartOpen(true),
         closeCart: () => setIsCartOpen(false),
+        openCheckout: () => setIsCheckoutOpen(true),
+        closeCheckout: () => setIsCheckoutOpen(false),
         addItem,
+        expressOrder,
         updateQuantity,
         removeItem,
         clearCart,

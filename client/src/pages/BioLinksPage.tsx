@@ -13,7 +13,7 @@ import type { Product, SocialLinkItem } from '../types';
  * Put yourdomain.com/links in your Instagram Bio, YouTube Shorts, Threads & TikTok!
  */
 export function BioLinksPage() {
-  const { addItem, totalItems, openCart } = useCart();
+  const { addItem, expressOrder, totalItems, openCart } = useCart();
   const [links, setLinks] = useState<SocialLinkItem[]>(DEFAULT_SOCIAL_LINKS);
   const [tamarindProduct, setTamarindProduct] = useState<Product | null>(DEFAULT_TAMARIND_PRODUCT);
   const [handle, setHandle] = useState(BRAND_CONFIG.instagramHandle);
@@ -140,7 +140,7 @@ export function BioLinksPage() {
           <div className="space-y-3 pt-2">
             <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-turmeric">
               <Sparkles className="h-3.5 w-3.5" />
-              1-Tap Add Tamarind Pack
+              1-Tap Express Order (Direct Checkout)
             </p>
             <div className="grid grid-cols-3 gap-2.5">
               {tamarindProduct.variants.map((variant) => (
@@ -148,19 +148,26 @@ export function BioLinksPage() {
                   key={variant.sku}
                   className="flex flex-col rounded-2xl border border-white/10 bg-cream p-3 text-tamarind"
                 >
-                  <p className="text-sm font-extrabold">{variant.label}</p>
-                  <p className="text-[11px] text-tamarind/65 mt-0.5">Seedless</p>
-                  <div className="mt-3 flex items-center justify-between">
-                    <span className="text-xs font-bold">₹{variant.price_inr}</span>
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-extrabold">{variant.label}</p>
                     <button
                       type="button"
                       onClick={() => addItem(tamarindProduct, variant, 1)}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-tamarind text-cream hover:bg-terracotta cursor-pointer"
-                      aria-label={`Add ${variant.label}`}
+                      className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-tamarind/25 text-tamarind hover:bg-sand cursor-pointer"
+                      title={`Add ${variant.label} to bag`}
+                      aria-label={`Add ${variant.label} to bag`}
                     >
-                      <Plus className="h-3.5 w-3.5" />
+                      <Plus className="h-3 w-3" />
                     </button>
                   </div>
+                  <p className="text-xs font-bold text-terracotta mt-0.5">₹{variant.price_inr}</p>
+                  <button
+                    type="button"
+                    onClick={() => expressOrder(tamarindProduct, variant, 1)}
+                    className="mt-2.5 w-full rounded-full bg-tamarind py-1.5 text-[11px] font-bold text-cream hover:bg-terracotta cursor-pointer"
+                  >
+                    Order Now
+                  </button>
                 </div>
               ))}
             </div>

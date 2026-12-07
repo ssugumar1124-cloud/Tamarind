@@ -13,7 +13,7 @@ import type { Product, ProductVariant } from '../types';
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { addItem } = useCart();
+  const { addItem, expressOrder } = useCart();
 
   const [product, setProduct] = useState<Product | null>(null);
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
@@ -284,11 +284,21 @@ export function ProductDetailPage() {
 
                 <button
                   type="button"
+                  disabled={activeStock <= 0}
+                  onClick={() => expressOrder(product, selectedVariant ?? undefined, qty)}
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-tamarind px-6 py-3.5 text-sm font-semibold text-cream shadow-md transition hover:bg-terracotta cursor-pointer disabled:opacity-45"
+                >
+                  Order Now • ₹{activePrice * qty}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={activeStock <= 0}
                   onClick={() => addItem(product, selectedVariant ?? undefined, qty)}
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-tamarind px-7 py-3.5 text-sm font-semibold text-cream shadow-md transition hover:bg-terracotta cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-tamarind/25 bg-white px-5 py-3.5 text-sm font-semibold text-tamarind transition hover:border-terracotta hover:text-terracotta cursor-pointer disabled:opacity-45"
                 >
                   <ShoppingBag className="h-4 w-4" />
-                  Add {activeWeight} to Bag • ₹{activePrice * qty}
+                  Add to Bag
                 </button>
               </div>
 

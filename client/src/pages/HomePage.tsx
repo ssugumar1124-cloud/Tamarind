@@ -11,7 +11,7 @@ import { buildProductWhatsAppUrl } from '../lib/whatsapp';
 import type { Product, ProductVariant } from '../types';
 
 export function HomePage() {
-  const { addItem } = useCart();
+  const { addItem, expressOrder } = useCart();
   const [product, setProduct] = useState<Product>(DEFAULT_TAMARIND_PRODUCT);
   const [dataSource, setDataSource] = useState<string>('syncing...');
 
@@ -167,13 +167,13 @@ export function HomePage() {
                         )}
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         <a
                           href={buildProductWhatsAppUrl(product, variant.label, variant.price_inr)}
                           target="_blank"
                           rel="noreferrer"
                           title="Ask on WhatsApp"
-                          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-sand text-cardamom transition hover:border-cardamom hover:bg-cardamom/10"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-sand text-cardamom transition hover:border-cardamom hover:bg-cardamom/10"
                         >
                           <MessageCircle className="h-4 w-4" />
                         </a>
@@ -181,10 +181,19 @@ export function HomePage() {
                           type="button"
                           disabled={variant.stock_qty <= 0}
                           onClick={() => addItem(product, variant, 1)}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-tamarind px-5 py-2.5 text-xs font-semibold text-cream transition hover:bg-terracotta cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                          title="Add to Bag"
+                          className="inline-flex items-center gap-1 rounded-full border border-tamarind/25 bg-white px-3 py-2 text-xs font-semibold text-tamarind transition hover:border-tamarind cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                         >
                           <Plus className="h-3.5 w-3.5" />
-                          {variant.stock_qty > 0 ? `Add ${variant.label}` : 'Sold Out'}
+                          Bag
+                        </button>
+                        <button
+                          type="button"
+                          disabled={variant.stock_qty <= 0}
+                          onClick={() => expressOrder(product, variant, 1)}
+                          className="inline-flex items-center gap-1 rounded-full bg-tamarind px-4 py-2 text-xs font-semibold text-cream transition hover:bg-terracotta cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                        >
+                          {variant.stock_qty > 0 ? 'Order Now' : 'Sold Out'}
                         </button>
                       </div>
                     </div>

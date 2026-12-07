@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { CartDrawer } from './components/CartDrawer';
 import { CheckoutModal } from './components/CheckoutModal';
 import { Footer } from './components/Footer';
 import { WhatsAppButton } from './components/WhatsAppButton';
-import { CartProvider } from './context/CartContext';
+import { CartProvider, useCart } from './context/CartContext';
+import { DEFAULT_TAMARIND_PRODUCT } from './data/defaultCatalog';
 import { captureUtmFromUrl, initPixels } from './lib/analytics';
+import { api } from './lib/api';
 import { BioLinksPage } from './pages/BioLinksPage';
 import { HomePage } from './pages/HomePage';
 import { PolicyPage } from './pages/PolicyPage';
@@ -14,6 +16,9 @@ import { TrackOrderPage } from './pages/TrackOrderPage';
 
 function AnalyticsListener() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { expressOrder } = useCart();
+  const handledOrderParamRef = useRef<string | null>(null);
 
   useEffect(() => {
     initPixels();
@@ -23,11 +28,37 @@ function AnalyticsListener() {
     captureUtmFromUrl(location.pathname, location.search);
   }, [location.pathname, location.search]);
 
+  // Direct Instagram / Reel deep-link: ?order=TAM-500G opens Customer Details checkout immediately
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const orderSku = params.get('order')?.trim().toUpperCase();
+    if (!orderSku || handledOrderParamRef.current === orderSku) return;
+
+    handledOrderParamRef.current = orderSku;
+    params.delete('order');
+    const cleanSearch = params.toString();
+    navigate(`${location.pathname}${cleanSearch ? `?${cleanSearch}` : ''}`, { replace: true });
+
+    api
+      .getProducts()
+      .then((res) => {
+        const prod = res.products[0] ?? DEFAULT_TAMARIND_PRODUCT;
+        const variant = prod.variants?.find((v) => v.sku.toUpperCase() === orderSku);
+        expressOrder(prod, variant, 1);
+      })
+      .catch(() => {
+        const variant = DEFAULT_TAMARIND_PRODUCT.variants.find(
+          (v) => v.sku.toUpperCase() === orderSku,
+        );
+        expressOrder(DEFAULT_TAMARIND_PRODUCT, variant, 1);
+      });
+  }, [location.pathname, location.search, navigate, expressOrder]);
+
   return null;
 }
 
 function AppShell() {
-  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const { isCheckoutOpen, openCheckout, closeCheckout } = useCart();
   const location = useLocation();
   const isBioPage = location.pathname === '/links';
 
@@ -49,8 +80,8 @@ function AppShell() {
 
       {!isBioPage && <Footer />}
       <WhatsAppButton />
-      <CartDrawer onProceedCheckout={() => setIsCheckoutOpen(true)} />
-      <CheckoutModal isOpen={isCheckoutOpen} onClose={() => setIsCheckoutOpen(false)} />
+      <CartDrawer onProceedCheckout={openCheckout} />
+      <CheckoutModal isOpen={isCheckoutOpen} onClose={closeCheckout} />
     </>
   );
 }

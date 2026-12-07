@@ -61,8 +61,8 @@ const POLICIES: Record<Exclude<PolicySlug, 'contact'>, { title: string; updated:
         body: 'Free pan-India shipping is automatically applied on prepaid orders of ₹799 and above. For orders below ₹799, a flat shipping charge of ₹69 applies.',
       },
       {
-        heading: '3. Delivery Duration',
-        body: 'Delivery within Tamil Nadu typically takes 2–4 business days, and 4–7 business days for the rest of India depending on your PIN code.',
+        heading: '3. Delivery Duration by Region',
+        body: 'Dharmapuri, Salem, Krishnagiri, Erode, Hosur & Vellore: 1–2 business days • Rest of Tamil Nadu & Puducherry: 2–4 business days • Karnataka, Kerala, Andhra Pradesh & Telangana: 3–5 business days • Rest of India: 5–7 business days.',
       },
     ],
   },

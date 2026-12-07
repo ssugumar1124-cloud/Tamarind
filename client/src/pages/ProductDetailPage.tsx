@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Leaf, MapPin, MessageCircle, Share2, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, Check, Leaf, MapPin, MessageCircle, Share2, ShoppingBag, Truck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Navbar } from '../components/Navbar';
@@ -6,6 +6,7 @@ import { useCart } from '../context/CartContext';
 import { DEFAULT_TAMARIND_PRODUCT } from '../data/defaultCatalog';
 import { trackCommerceEvent } from '../lib/analytics';
 import { api } from '../lib/api';
+import { getDeliveryEstimate } from '../lib/delivery';
 import { buildProductWhatsAppUrl } from '../lib/whatsapp';
 import type { Product, ProductVariant } from '../types';
 
@@ -20,6 +21,14 @@ export function ProductDetailPage() {
   const [loading, setLoading] = useState(true);
   const [qty, setQty] = useState(1);
   const [copiedShare, setCopiedShare] = useState(false);
+  const [checkPin, setCheckPin] = useState('');
+  const [pinEstimate, setPinEstimate] = useState<{
+    place: string;
+    daysText: string;
+    dateRangeText: string;
+  } | null>(null);
+  const [pinCheckError, setPinCheckError] = useState<string | null>(null);
+  const [checkingPin, setCheckingPin] = useState(false);
 
   const requestedVariantSku = searchParams.get('variant');
 
@@ -89,6 +98,37 @@ export function ProductDetailPage() {
     navigator.clipboard.writeText(shareUrl);
     setCopiedShare(true);
     setTimeout(() => setCopiedShare(false), 2000);
+  };
+
+  const handleCheckPinDelivery = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = checkPin.replace(/\D/g, '');
+    if (clean.length !== 6) {
+      setPinCheckError('Enter a valid 6-digit PIN code');
+      setPinEstimate(null);
+      return;
+    }
+    setCheckingPin(true);
+    setPinCheckError(null);
+    try {
+      const res = await api.lookupPincode(clean);
+      if (!res.found) {
+        setPinCheckError('PIN code not found. Standard pan-India delivery: 4–7 business days.');
+        setPinEstimate(null);
+      } else {
+        const est = getDeliveryEstimate(res.state, res.district);
+        const area = res.places[0]?.name || res.district;
+        setPinEstimate({
+          place: `${area}, ${res.district}, ${res.state}`,
+          daysText: est.daysText,
+          dateRangeText: est.dateRangeText,
+        });
+      }
+    } catch {
+      setPinCheckError('Could not check PIN right now. Standard delivery: 3–7 business days.');
+    } finally {
+      setCheckingPin(false);
+    }
   };
 
   return (
@@ -250,6 +290,37 @@ export function ProductDetailPage() {
                   <ShoppingBag className="h-4 w-4" />
                   Add {activeWeight} to Bag • ₹{activePrice * qty}
                 </button>
+              </div>
+
+              {/* Delivery PIN Checker */}
+              <div className="rounded-2xl border border-sand bg-white p-4 space-y-2.5">
+                <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-tamarind">
+                  <Truck className="h-4 w-4 text-cardamom" />
+                  Check Delivery Time &amp; Expected Date
+                </p>
+                <form onSubmit={handleCheckPinDelivery} className="flex gap-2">
+                  <input
+                    value={checkPin}
+                    onChange={(e) => setCheckPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="Enter 6-digit PIN (e.g. 600001)"
+                    inputMode="numeric"
+                    className="flex-1 rounded-xl border border-sand bg-cream px-3.5 py-2 text-xs font-semibold focus:border-turmeric focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={checkingPin}
+                    className="rounded-xl bg-tamarind px-4 py-2 text-xs font-semibold text-cream hover:bg-terracotta cursor-pointer disabled:opacity-55"
+                  >
+                    {checkingPin ? 'Checking...' : 'Check'}
+                  </button>
+                </form>
+                {pinEstimate && (
+                  <p className="text-xs text-cardamom font-medium">
+                    ✓ Delivery to <strong>{pinEstimate.place}</strong>: {pinEstimate.daysText}{' '}
+                    (Expected <strong>{pinEstimate.dateRangeText}</strong>)
+                  </p>
+                )}
+                {pinCheckError && <p className="text-xs text-terracotta">{pinCheckError}</p>}
               </div>
 
               {/* Multi-platform Share / WhatsApp */}

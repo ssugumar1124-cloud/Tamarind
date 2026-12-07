@@ -1,10 +1,11 @@
-import { CheckCircle2, CreditCard, Lock, MapPin, ShieldCheck, X } from 'lucide-react';
+import { CheckCircle2, CreditCard, Lock, MapPin, ShieldCheck, Truck, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BRAND_CONFIG } from '../config/brand';
 import { useCart } from '../context/CartContext';
 import { getStoredUtm, trackCommerceEvent } from '../lib/analytics';
 import { api } from '../lib/api';
+import { getDeliveryEstimate } from '../lib/delivery';
 
 interface RazorpayResponse {
   razorpay_payment_id: string;
@@ -117,6 +118,7 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
   const city = cityChoice === '__OTHER__' ? customCity : cityChoice;
   const availableCities = STATE_CITIES[stateName] ?? [];
   const stateOptions = stateName && !STATE_CITIES[stateName] ? [stateName, ...Object.keys(STATE_CITIES)] : Object.keys(STATE_CITIES);
+  const deliveryEstimate = getDeliveryEstimate(stateName, city);
 
   useEffect(() => {
     const cleanPin = postalCode.replace(/\D/g, '');
@@ -565,6 +567,21 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
                   </div>
                 </div>
               )}
+            </div>
+
+            {/* Estimated Delivery Banner */}
+            <div className="flex items-start gap-3 rounded-2xl border border-cardamom/25 bg-cardamom/5 p-3.5 text-xs">
+              <Truck className="h-4 w-4 shrink-0 text-cardamom mt-0.5" />
+              <div>
+                <p className="font-bold text-tamarind">
+                  Estimated Delivery{city ? ` to ${city}` : ` (${stateName})`}:{' '}
+                  <span className="text-cardamom">{deliveryEstimate.daysText}</span>
+                </p>
+                <p className="text-tamarind/70">
+                  Expected arrival: <strong>{deliveryEstimate.dateRangeText}</strong> (Dispatched
+                  within 24–48 hrs)
+                </p>
+              </div>
             </div>
 
             {/* Razorpay Secure Online Payment */}

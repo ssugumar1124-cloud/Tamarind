@@ -14,6 +14,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Navbar } from '../components/Navbar';
 import { BRAND_CONFIG } from '../config/brand';
 import { api } from '../lib/api';
+import { getDeliveryEstimate } from '../lib/delivery';
 import { buildWhatsAppLink } from '../lib/whatsapp';
 
 type TrackedOrder = Awaited<ReturnType<typeof api.trackOrder>>['order'];
@@ -84,6 +85,9 @@ export function TrackOrderPage() {
   const currentStepIndex = order
     ? STEPS.findIndex((s) => s.key === order.order_status)
     : -1;
+  const deliveryEstimate = order
+    ? getDeliveryEstimate(order.state, order.city, order.created_at)
+    : null;
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -278,6 +282,12 @@ export function TrackOrderPage() {
                     {order.city}, {order.state}
                   </span>
                 </p>
+                {deliveryEstimate && order.order_status !== 'delivered' && order.order_status !== 'cancelled' && (
+                  <p className="rounded-xl bg-cream px-3 py-2 text-xs text-tamarind/80 border border-sand">
+                    Estimated Delivery: <strong className="text-cardamom">{deliveryEstimate.daysText}</strong>{' '}
+                    ({deliveryEstimate.dateRangeText})
+                  </p>
+                )}
                 <div className="pt-2">
                   <a
                     href={buildWhatsAppLink(

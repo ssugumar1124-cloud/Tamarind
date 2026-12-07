@@ -1,0 +1,125 @@
+import type { Category, IntegrationStatus, Product, SocialLinkItem, UtmAttribution } from '../types';
+
+const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api';
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: {
+      'Content-Type': 'application/json',
+      ...(init?.headers ?? {}),
+    },
+    ...init,
+  });
+
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({ error: res.statusText }));
+    throw new Error(errBody.error || `Request failed with ${res.status}`);
+  }
+  return res.json() as Promise<T>;
+}
+
+export const api = {
+  getCategories: () => request<{ categories: Category[]; source: string }>('/categories'),
+
+  getProducts: (params?: { category?: string; featured?: boolean; reel?: boolean; q?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.category && params.category !== 'all') qs.set('category', params.category);
+    if (params?.featured) qs.set('featured', 'true');
+    if (params?.reel) qs.set('reel', 'true');
+    if (params?.q) qs.set('q', params.q);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return request<{ products: Product[]; count: number; source: string }>(`/products${suffix}`);
+  },
+
+  getProductBySlug: (slug: string) =>
+    request<{ product: Product; source: string }>(`/products/${encodeURIComponent(slug)}`),
+
+  getSocialLinks: () =>
+    request<{
+      brand: string;
+      instagram_handle: string;
+      whatsapp_number: string;
+      links: SocialLinkItem[];
+      reel_products: Product[];
+    }>('/social/links'),
+
+  getIntegrationStatus: () => request<IntegrationStatus>('/social/status'),
+
+  getUtmSummary: () =>
+    request<{
+      source: string;
+      total_events: number;
+      channels: Record<string, number>;
+      recent: Array<{
+        utm_source: string | null;
+        utm_medium: string | null;
+        utm_campaign: string | null;
+        landing_path: string;
+        created_at: string;
+      }>;
+    }>('/tracking/utm/summary'),
+
+  trackUtm: (payload: {
+    session_id: string;
+    utm_source: string | null;
+    utm_medium: string | null;
+    utm_campaign: string | null;
+    utm_content: string | null;
+    landing_path: string;
+    referrer: string | null;
+  }) => request<{ recorded: boolean }>('/tracking/utm', { method: 'POST', body: JSON.stringify(payload) }),
+
+  sendMetaCapiEvent: (payload: {
+    event_name: 'ViewContent' | 'AddToCart' | 'InitiateCheckout' | 'Purchase';
+    event_id: string;
+    event_source_url?: string;
+    email?: string;
+    phone?: string;
+    value_inr?: number;
+    content_ids?: string[];
+  }) => request<{ forwarded: boolean; mode: string }>('/tracking/meta-capi', { method: 'POST', body: JSON.stringify(payload) }),
+
+  createCheckout: (payload: {
+    customer_name: string;
+    customer_email: string;
+    customer_phone: string;
+    shipping_address: {
+      line1: string;
+      line2?: string;
+      city: string;
+      state: string;
+      postal_code: string;
+      country?: string;
+    };
+    items: Array<{ slug: string; quantity: number }>;
+    payment_provider: 'razorpay' | 'stripe';
+    utm?: Partial<UtmAttribution>;
+  }) =>
+    request<{
+      order_number: string;
+      payment_provider: 'razorpay' | 'stripe';
+      payment_mode: 'live' | 'sandbox';
+      payment_order_id: string;
+      client_key: string | null;
+      amount_inr: number;
+      subtotal_inr: number;
+      shipping_inr: number;
+      currency: string;
+      cod_enabled: boolean;
+    }>('/orders/checkout', { method: 'POST', body: JSON.stringify(payload) }),
+
+  verifyPayment: (payload: {
+    order_number: string;
+    payment_provider: 'razorpay' | 'stripe';
+    payment_id: string;
+    payment_order_id: string;
+    signature?: string;
+  }) =>
+    request<{
+      verified: boolean;
+      order_number: string;
+      payment_status: string;
+      order_status: string;
+      mode: string;
+    }>('/orders/verify-payment', { method: 'POST', body: JSON.stringify(payload) }),
+};

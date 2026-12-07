@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: sindhuja-tamarind-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: BRAND_NAME
+        value: Tamarind Organics
+      - key: STORE_URL
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: META_PIXEL_ID
+        sync: false
+      - key: META_CONVERSIONS_API_TOKEN
+        sync: false
+      - key: WHATSAPP_BUSINESS_NUMBER
+        value: "919876543210"
+      - key: INSTAGRAM_HANDLE
+        value: tamarind.organics

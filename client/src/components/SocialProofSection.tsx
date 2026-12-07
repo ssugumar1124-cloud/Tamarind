@@ -1,9 +1,28 @@
 import { ArrowUpRight, Instagram, Play } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { BRAND_CONFIG } from '../config/brand';
 import type { Product } from '../types';
 
-export function SocialProofSection({ reelProducts }: { reelProducts: Product[] }) {
-  const handle = (import.meta.env.VITE_INSTAGRAM_HANDLE as string | undefined) || 'tamarind.organics';
+export function SocialProofSection({ product }: { product: Product }) {
+  const handle = BRAND_CONFIG.instagramHandle;
+
+  const reelCards = [
+    {
+      label: '250g Starter Pack',
+      caption: 'Perfect for Everyday Rasam & Sambar',
+      variant: product.variants?.[0],
+    },
+    {
+      label: '500g Most Popular',
+      caption: 'Hand-Deseeded Dharmapuri Harvest',
+      variant: product.variants?.[1],
+    },
+    {
+      label: '1kg Family Value',
+      caption: 'Stock Up for Puliyodarai & Chutneys',
+      variant: product.variants?.[2],
+    },
+  ];
 
   return (
     <section className="border-t border-sand bg-white py-16">
@@ -28,16 +47,16 @@ export function SocialProofSection({ reelProducts }: { reelProducts: Product[] }
           </Link>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {reelProducts.slice(0, 4).map((product) => (
+        <div className="grid gap-5 sm:grid-cols-3">
+          {reelCards.map((card) => (
             <Link
-              key={product.slug}
-              to={`/product/${product.slug}?utm_source=instagram&utm_medium=reel_showcase`}
-              className="group relative overflow-hidden rounded-2xl border border-sand bg-cream aspect-[3/4]"
+              key={card.label}
+              to={`/product/${product.slug}?variant=${encodeURIComponent(card.variant?.sku ?? product.sku)}&utm_source=instagram&utm_medium=reel_showcase`}
+              className="group relative overflow-hidden rounded-2xl border border-sand bg-cream aspect-[4/5]"
             >
               <img
                 src={product.image_url}
-                alt={product.name}
+                alt={`${product.name} ${card.label}`}
                 className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-tamarind/90 via-tamarind/20 to-transparent" />
@@ -46,12 +65,14 @@ export function SocialProofSection({ reelProducts }: { reelProducts: Product[] }
                 <Play className="h-4 w-4 fill-tamarind" />
               </div>
 
-              <div className="absolute inset-x-0 bottom-0 p-4 text-cream">
+              <div className="absolute inset-x-0 bottom-0 p-5 text-cream">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-turmeric">
                   Tap to Shop Reel
                 </p>
-                <p className="font-display text-lg font-bold leading-snug">{product.name}</p>
-                <p className="mt-0.5 text-xs text-cream/85">₹{product.price_inr} • {product.weight_label}</p>
+                <p className="font-display text-xl font-bold leading-snug">{card.label}</p>
+                <p className="mt-0.5 text-xs text-cream/85">
+                  {card.caption} • ₹{card.variant?.price_inr ?? product.price_inr}
+                </p>
               </div>
             </Link>
           ))}

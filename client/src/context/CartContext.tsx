@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { trackCommerceEvent } from '../lib/analytics';
-import type { CartItem, Product } from '../types';
+import type { CartItem, Product, ProductVariant } from '../types';
 
 interface CartContextValue {
   items: CartItem[];
@@ -11,14 +11,32 @@ interface CartContextValue {
   totalInr: number;
   openCart: () => void;
   closeCart: () => void;
-  addItem: (product: Product, quantity?: number) => void;
-  updateQuantity: (slug: string, quantity: number) => void;
-  removeItem: (slug: string) => void;
+  addItem: (product: Product, variant?: ProductVariant, quantity?: number) => void;
+  updateQuantity: (variantSku: string, quantity: number) => void;
+  removeItem: (variantSku: string) => void;
   clearCart: () => void;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
-const CART_KEY = 'tamarind_cart_v1';
+const CART_KEY = 'tamarind_cart_v2';
+
+function resolveVariant(product: Product, variant?: ProductVariant): ProductVariant {
+  if (variant) return variant;
+  const fallbackDefault =
+    product.variants?.find((v) => v.is_default) ?? product.variants?.[0];
+  if (fallbackDefault) return fallbackDefault;
+
+  return {
+    id: product.id,
+    sku: product.sku,
+    label: product.weight_label,
+    pack_subtitle: product.subtitle,
+    price_inr: product.price_inr,
+    compare_at_price_inr: product.compare_at_price_inr,
+    stock_qty: product.stock_qty,
+    is_default: true,
+  };
+}
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(() => {
@@ -35,47 +53,51 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem(CART_KEY, JSON.stringify(items));
   }, [items]);
 
-  const addItem = (product: Product, quantity = 1) => {
+  const addItem = (product: Product, variant?: ProductVariant, quantity = 1) => {
+    const chosen = resolveVariant(product, variant);
+
     setItems((prev) => {
-      const existing = prev.find((i) => i.product.slug === product.slug);
+      const existing = prev.find((i) => i.variant.sku === chosen.sku);
       if (existing) {
         return prev.map((i) =>
-          i.product.slug === product.slug
-            ? { ...i, quantity: Math.min(i.quantity + quantity, product.stock_qty) }
+          i.variant.sku === chosen.sku
+            ? { ...i, quantity: Math.min(i.quantity + quantity, chosen.stock_qty) }
             : i,
         );
       }
-      return [...prev, { product, quantity: Math.min(quantity, product.stock_qty) }];
+      return [...prev, { product, variant: chosen, quantity: Math.min(quantity, chosen.stock_qty) }];
     });
     setIsCartOpen(true);
 
     trackCommerceEvent('AddToCart', {
-      valueInr: product.price_inr * quantity,
-      contentIds: [product.sku],
+      valueInr: chosen.price_inr * quantity,
+      contentIds: [chosen.sku],
     });
   };
 
-  const updateQuantity = (slug: string, quantity: number) => {
+  const updateQuantity = (variantSku: string, quantity: number) => {
     if (quantity <= 0) {
-      removeItem(slug);
+      removeItem(variantSku);
       return;
     }
     setItems((prev) =>
       prev.map((i) =>
-        i.product.slug === slug ? { ...i, quantity: Math.min(quantity, i.product.stock_qty) } : i,
+        i.variant.sku === variantSku
+          ? { ...i, quantity: Math.min(quantity, i.variant.stock_qty) }
+          : i,
       ),
     );
   };
 
-  const removeItem = (slug: string) => {
-    setItems((prev) => prev.filter((i) => i.product.slug !== slug));
+  const removeItem = (variantSku: string) => {
+    setItems((prev) => prev.filter((i) => i.variant.sku !== variantSku));
   };
 
   const clearCart = () => setItems([]);
 
   const summary = useMemo(() => {
     const totalItems = items.reduce((sum, i) => sum + i.quantity, 0);
-    const subtotalInr = items.reduce((sum, i) => sum + i.product.price_inr * i.quantity, 0);
+    const subtotalInr = items.reduce((sum, i) => sum + i.variant.price_inr * i.quantity, 0);
     const shippingInr = subtotalInr === 0 || subtotalInr >= 799 ? 0 : 69;
     const totalInr = subtotalInr + shippingInr;
     return { totalItems, subtotalInr, shippingInr, totalInr };

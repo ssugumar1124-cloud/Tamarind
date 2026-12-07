@@ -27,7 +27,7 @@ export function CartDrawer({ onProceedCheckout }: CartDrawerProps) {
   const handleCheckoutClick = () => {
     trackCommerceEvent('InitiateCheckout', {
       valueInr: totalInr,
-      contentIds: items.map((i) => i.product.sku),
+      contentIds: items.map((i) => i.variant.sku),
     });
     closeCart();
     onProceedCheckout();
@@ -73,14 +73,14 @@ export function CartDrawer({ onProceedCheckout }: CartDrawerProps) {
               </p>
             </div>
           ) : (
-            items.map(({ product, quantity }) => (
+            items.map(({ product, variant, quantity }) => (
               <div
-                key={product.slug}
+                key={variant.sku}
                 className="flex gap-3.5 rounded-xl border border-sand bg-white p-3"
               >
                 <img
                   src={product.image_url}
-                  alt={product.name}
+                  alt={`${product.name} ${variant.label}`}
                   className="h-20 w-20 shrink-0 rounded-lg object-cover"
                 />
                 <div className="flex flex-1 flex-col justify-between">
@@ -89,11 +89,11 @@ export function CartDrawer({ onProceedCheckout }: CartDrawerProps) {
                       <h3 className="text-sm font-semibold text-tamarind leading-tight">
                         {product.name}
                       </h3>
-                      <p className="text-xs text-tamarind/60">{product.weight_label}</p>
+                      <p className="text-xs font-bold text-terracotta">Pack: {variant.label}</p>
                     </div>
                     <button
                       type="button"
-                      onClick={() => removeItem(product.slug)}
+                      onClick={() => removeItem(variant.sku)}
                       className="text-tamarind/40 hover:text-terracotta cursor-pointer"
                       aria-label="Remove item"
                     >
@@ -105,7 +105,7 @@ export function CartDrawer({ onProceedCheckout }: CartDrawerProps) {
                     <div className="inline-flex items-center rounded-full border border-sand bg-cream">
                       <button
                         type="button"
-                        onClick={() => updateQuantity(product.slug, quantity - 1)}
+                        onClick={() => updateQuantity(variant.sku, quantity - 1)}
                         className="p-1.5 text-tamarind hover:text-terracotta cursor-pointer"
                       >
                         <Minus className="h-3.5 w-3.5" />
@@ -113,14 +113,14 @@ export function CartDrawer({ onProceedCheckout }: CartDrawerProps) {
                       <span className="px-2.5 text-xs font-bold">{quantity}</span>
                       <button
                         type="button"
-                        onClick={() => updateQuantity(product.slug, quantity + 1)}
+                        onClick={() => updateQuantity(variant.sku, quantity + 1)}
                         className="p-1.5 text-tamarind hover:text-terracotta cursor-pointer"
                       >
                         <Plus className="h-3.5 w-3.5" />
                       </button>
                     </div>
                     <span className="text-sm font-bold text-tamarind">
-                      ₹{product.price_inr * quantity}
+                      ₹{variant.price_inr * quantity}
                     </span>
                   </div>
                 </div>

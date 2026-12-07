@@ -54,6 +54,7 @@ const checkoutSchema = z.object({
     .array(
       z.object({
         slug: z.string().min(1),
+        variant_sku: z.string().optional(),
         quantity: z.number().int().min(1).max(25),
       }),
     )
@@ -99,19 +100,29 @@ ordersRouter.post('/checkout', async (req, res, next) => {
         res.status(400).json({ error: `Product not found or unavailable: ${item.slug}` });
         return;
       }
-      if (product.stock_qty < item.quantity) {
-        res.status(400).json({ error: `Insufficient stock for ${product.name}` });
+
+      const matchedVariant = item.variant_sku
+        ? product.variants?.find((v) => v.sku === item.variant_sku)
+        : product.variants?.find((v) => v.is_default) ?? product.variants?.[0];
+
+      const unitPrice = matchedVariant ? matchedVariant.price_inr : product.price_inr;
+      const availableStock = matchedVariant ? matchedVariant.stock_qty : product.stock_qty;
+      const variantLabel = matchedVariant ? matchedVariant.label : product.weight_label;
+      const sku = matchedVariant ? matchedVariant.sku : product.sku;
+
+      if (availableStock < item.quantity) {
+        res.status(400).json({ error: `Insufficient stock for ${product.name} (${variantLabel})` });
         return;
       }
-      const lineTotal = Number((product.price_inr * item.quantity).toFixed(2));
+      const lineTotal = Number((unitPrice * item.quantity).toFixed(2));
       subtotal += lineTotal;
       lineItems.push({
         product_id: product.id,
         product_name: product.name,
-        variant_label: product.weight_label,
-        sku: product.sku,
+        variant_label: variantLabel,
+        sku,
         quantity: item.quantity,
-        unit_price_inr: product.price_inr,
+        unit_price_inr: unitPrice,
         line_total_inr: lineTotal,
       });
     }

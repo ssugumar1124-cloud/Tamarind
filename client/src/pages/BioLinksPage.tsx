@@ -14,7 +14,7 @@ import type { Product, SocialLinkItem } from '../types';
 export function BioLinksPage() {
   const { addItem, totalItems, openCart } = useCart();
   const [links, setLinks] = useState<SocialLinkItem[]>([]);
-  const [reelProducts, setReelProducts] = useState<Product[]>([]);
+  const [tamarindProduct, setTamarindProduct] = useState<Product | null>(null);
   const [handle, setHandle] = useState(BRAND_CONFIG.instagramHandle);
 
   useEffect(() => {
@@ -22,7 +22,7 @@ export function BioLinksPage() {
       .getSocialLinks()
       .then((res) => {
         setLinks(res.links);
-        setReelProducts(res.reel_products);
+        setTamarindProduct(res.reel_products[0] ?? null);
         setHandle(res.instagram_handle);
       })
       .catch(() => {});
@@ -59,7 +59,7 @@ export function BioLinksPage() {
             <p className="text-xs font-medium text-turmeric">@{handle}</p>
           </div>
           <p className="text-xs text-cream/75 leading-relaxed">
-            Small-batch aged tamarind, Erode heirloom turmeric &amp; wood-pressed oils.
+            Pure sun-cured seedless tamarind in <strong>250g, 500g &amp; 1kg</strong> packs.
             Prepaid online checkout • Free shipping ₹799+.
           </p>
 
@@ -81,7 +81,7 @@ export function BioLinksPage() {
               <Youtube className="h-3.5 w-3.5 text-turmeric" /> Shorts
             </a>
             <a
-              href={buildWhatsAppLink('Hi Tamarind Organics! Found you from your Instagram Bio.')}
+              href={buildWhatsAppLink('Hi! Found your Tamarind packs from your Instagram Bio.')}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1 rounded-full bg-[#1E8E5A] px-3 py-1.5 text-[11px] font-semibold"
@@ -116,42 +116,37 @@ export function BioLinksPage() {
           ))}
         </div>
 
-        {/* Quick-Add Reel Picks */}
-        <div className="space-y-3 pt-2">
-          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-turmeric">
-            <Sparkles className="h-3.5 w-3.5" />
-            1-Tap Add From Recent Reels
-          </p>
-          <div className="grid grid-cols-2 gap-3">
-            {reelProducts.slice(0, 4).map((product) => (
-              <div
-                key={product.slug}
-                className="flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-cream text-tamarind"
-              >
-                <Link to={`/product/${product.slug}?utm_source=instagram&utm_medium=bio_grid`}>
-                  <img
-                    src={product.image_url}
-                    alt={product.name}
-                    className="aspect-square w-full object-cover"
-                  />
-                </Link>
-                <div className="flex flex-1 flex-col p-3">
-                  <p className="line-clamp-2 text-xs font-bold leading-snug">{product.name}</p>
-                  <div className="mt-auto flex items-center justify-between pt-2.5">
-                    <span className="text-xs font-bold">₹{product.price_inr}</span>
+        {/* 1-Tap Add Packs (250g, 500g, 1kg) */}
+        {tamarindProduct && (
+          <div className="space-y-3 pt-2">
+            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-turmeric">
+              <Sparkles className="h-3.5 w-3.5" />
+              1-Tap Add Tamarind Pack
+            </p>
+            <div className="grid grid-cols-3 gap-2.5">
+              {tamarindProduct.variants.map((variant) => (
+                <div
+                  key={variant.sku}
+                  className="flex flex-col rounded-2xl border border-white/10 bg-cream p-3 text-tamarind"
+                >
+                  <p className="text-sm font-extrabold">{variant.label}</p>
+                  <p className="text-[11px] text-tamarind/65 mt-0.5">Seedless</p>
+                  <div className="mt-3 flex items-center justify-between">
+                    <span className="text-xs font-bold">₹{variant.price_inr}</span>
                     <button
                       type="button"
-                      onClick={() => addItem(product, 1)}
+                      onClick={() => addItem(tamarindProduct, variant, 1)}
                       className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-tamarind text-cream hover:bg-terracotta cursor-pointer"
+                      aria-label={`Add ${variant.label}`}
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

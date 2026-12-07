@@ -21,15 +21,51 @@ function escapeXml(value: string): string {
     .replace(/'/g, '&apos;');
 }
 
+function expandFeedEntries(products: Awaited<ReturnType<typeof listProducts>>['data']) {
+  return products.flatMap((p) => {
+    const variants =
+      p.variants && p.variants.length > 0
+        ? p.variants
+        : [
+            {
+              id: p.id,
+              sku: p.sku,
+              label: p.weight_label,
+              pack_subtitle: p.subtitle,
+              price_inr: p.price_inr,
+              compare_at_price_inr: p.compare_at_price_inr,
+              stock_qty: p.stock_qty,
+              is_default: true,
+            },
+          ];
+
+    return variants.map((v) => ({
+      sku: v.sku,
+      item_group_id: p.slug,
+      title: `${p.name} (${v.label})`,
+      description: `${v.pack_subtitle}. ${p.description}`,
+      stock_qty: v.stock_qty,
+      price_inr: v.price_inr,
+      compare_at_price_inr: v.compare_at_price_inr,
+      slug: p.slug,
+      variant_sku: v.sku,
+      image_url: p.image_url,
+      google_product_category: p.google_product_category,
+    }));
+  });
+}
+
 /**
  * Instagram Shopping & Facebook Commerce Manager Product Feed (CSV)
- * Connect this endpoint URL inside Meta Commerce Manager -> Data Sources -> Scheduled Feed.
+ * Lists each Tamarind pack size (250g, 500g, 1kg) under item_group_id.
  */
 feedsRouter.get('/meta-catalog.csv', async (_req, res, next) => {
   try {
     const { data: products } = await listProducts();
+    const entries = expandFeedEntries(products);
     const headers = [
       'id',
+      'item_group_id',
       'title',
       'description',
       'availability',
@@ -42,24 +78,25 @@ feedsRouter.get('/meta-catalog.csv', async (_req, res, next) => {
       'google_product_category',
     ];
 
-    const rows = products.map((p) => {
-      const availability = p.stock_qty > 0 ? 'in stock' : 'out of stock';
-      const basePrice = p.compare_at_price_inr ?? p.price_inr;
-      const salePrice = p.compare_at_price_inr ? `${p.price_inr.toFixed(2)} INR` : '';
-      const productUrl = `${env.STORE_URL}/product/${p.slug}?utm_source=instagram&utm_medium=shop_tag&utm_campaign=meta_catalog`;
+    const rows = entries.map((e) => {
+      const availability = e.stock_qty > 0 ? 'in stock' : 'out of stock';
+      const basePrice = e.compare_at_price_inr ?? e.price_inr;
+      const salePrice = e.compare_at_price_inr ? `${e.price_inr.toFixed(2)} INR` : '';
+      const productUrl = `${env.STORE_URL}/product/${e.slug}?variant=${encodeURIComponent(e.variant_sku)}&utm_source=instagram&utm_medium=shop_tag&utm_campaign=meta_catalog`;
 
       return [
-        p.sku,
-        p.name,
-        `${p.subtitle}. ${p.description}`,
+        e.sku,
+        e.item_group_id,
+        e.title,
+        e.description,
         availability,
         'new',
         `${basePrice.toFixed(2)} INR`,
         salePrice,
         productUrl,
-        p.image_url,
+        e.image_url,
         env.BRAND_NAME,
-        p.google_product_category,
+        e.google_product_category,
       ]
         .map(escapeCsvCell)
         .join(',');
@@ -74,21 +111,20 @@ feedsRouter.get('/meta-catalog.csv', async (_req, res, next) => {
   }
 });
 
-/**
- * JSON version of Meta Catalog for previewing inside the Admin Integrations dashboard
- */
 feedsRouter.get('/meta-catalog.json', async (_req, res, next) => {
   try {
     const { data: products, source } = await listProducts();
-    const items = products.map((p) => ({
-      id: p.sku,
-      title: p.name,
-      availability: p.stock_qty > 0 ? 'in stock' : 'out of stock',
-      price: `${p.price_inr.toFixed(2)} INR`,
-      link: `${env.STORE_URL}/product/${p.slug}?utm_source=instagram&utm_medium=shop_tag`,
-      image_link: p.image_url,
+    const entries = expandFeedEntries(products);
+    const items = entries.map((e) => ({
+      id: e.sku,
+      item_group_id: e.item_group_id,
+      title: e.title,
+      availability: e.stock_qty > 0 ? 'in stock' : 'out of stock',
+      price: `${e.price_inr.toFixed(2)} INR`,
+      link: `${env.STORE_URL}/product/${e.slug}?variant=${encodeURIComponent(e.variant_sku)}&utm_source=instagram&utm_medium=shop_tag`,
+      image_link: e.image_url,
       brand: env.BRAND_NAME,
-      category: p.google_product_category,
+      category: e.google_product_category,
     }));
     res.json({ brand: env.BRAND_NAME, count: items.length, source, items });
   } catch (err) {
@@ -96,32 +132,30 @@ feedsRouter.get('/meta-catalog.json', async (_req, res, next) => {
   }
 });
 
-/**
- * Google Merchant Center RSS 2.0 XML Product Feed
- * Connect this URL inside Google Merchant Center -> Products -> Feeds -> Scheduled Fetch.
- */
 feedsRouter.get('/google-merchant.xml', async (_req, res, next) => {
   try {
     const { data: products } = await listProducts();
-    const itemsXml = products
-      .map((p) => {
-        const productUrl = `${env.STORE_URL}/product/${p.slug}?utm_source=google&utm_medium=shopping&utm_campaign=merchant_feed`;
-        const availability = p.stock_qty > 0 ? 'in_stock' : 'out_of_stock';
-        const priceTag = p.compare_at_price_inr
-          ? `<g:price>${p.compare_at_price_inr.toFixed(2)} INR</g:price>\n      <g:sale_price>${p.price_inr.toFixed(2)} INR</g:sale_price>`
-          : `<g:price>${p.price_inr.toFixed(2)} INR</g:price>`;
+    const entries = expandFeedEntries(products);
+    const itemsXml = entries
+      .map((e) => {
+        const productUrl = `${env.STORE_URL}/product/${e.slug}?variant=${encodeURIComponent(e.variant_sku)}&utm_source=google&utm_medium=shopping&utm_campaign=merchant_feed`;
+        const availability = e.stock_qty > 0 ? 'in_stock' : 'out_of_stock';
+        const priceTag = e.compare_at_price_inr
+          ? `<g:price>${e.compare_at_price_inr.toFixed(2)} INR</g:price>\n      <g:sale_price>${e.price_inr.toFixed(2)} INR</g:sale_price>`
+          : `<g:price>${e.price_inr.toFixed(2)} INR</g:price>`;
 
         return `    <item>
-      <g:id>${escapeXml(p.sku)}</g:id>
-      <g:title>${escapeXml(p.name)}</g:title>
-      <g:description>${escapeXml(`${p.subtitle}. ${p.description}`)}</g:description>
+      <g:id>${escapeXml(e.sku)}</g:id>
+      <g:item_group_id>${escapeXml(e.item_group_id)}</g:item_group_id>
+      <g:title>${escapeXml(e.title)}</g:title>
+      <g:description>${escapeXml(e.description)}</g:description>
       <g:link>${escapeXml(productUrl)}</g:link>
-      <g:image_link>${escapeXml(p.image_url)}</g:image_link>
+      <g:image_link>${escapeXml(e.image_url)}</g:image_link>
       <g:condition>new</g:condition>
       <g:availability>${availability}</g:availability>
       ${priceTag}
       <g:brand>${escapeXml(env.BRAND_NAME)}</g:brand>
-      <g:google_product_category>${escapeXml(p.google_product_category)}</g:google_product_category>
+      <g:google_product_category>${escapeXml(e.google_product_category)}</g:google_product_category>
     </item>`;
       })
       .join('\n');
@@ -131,7 +165,7 @@ feedsRouter.get('/google-merchant.xml', async (_req, res, next) => {
   <channel>
     <title>${escapeXml(env.BRAND_NAME)} Product Feed</title>
     <link>${escapeXml(env.STORE_URL)}</link>
-    <description>Organic Tamarind, Single-Origin Spices &amp; Cold-Pressed Oils</description>
+    <description>Pure Sun-Dried Seedless Tamarind (250g, 500g, 1kg)</description>
 ${itemsXml}
   </channel>
 </rss>`;

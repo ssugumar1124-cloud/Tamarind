@@ -1,60 +1,50 @@
+import { CheckCircle2, MapPin, MessageCircle, Plus, Sparkles, Sun } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Hero } from '../components/Hero';
 import { Navbar } from '../components/Navbar';
-import { ProductCard } from '../components/ProductCard';
 import { SocialProofSection } from '../components/SocialProofSection';
+import { useCart } from '../context/CartContext';
 import { api } from '../lib/api';
-import type { Category, Product } from '../types';
+import { buildProductWhatsAppUrl } from '../lib/whatsapp';
+import type { Product, ProductVariant } from '../types';
 
 export function HomePage() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [reelProducts, setReelProducts] = useState<Product[]>([]);
-  const [activeCategory, setActiveCategory] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const { addItem } = useCart();
+  const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [dataSource, setDataSource] = useState<string>('');
 
   useEffect(() => {
-    api.getCategories().then((res) => setCategories(res.categories)).catch(() => {});
-    api.getProducts({ reel: true }).then((res) => setReelProducts(res.products)).catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    let active = true;
     setLoading(true);
     api
-      .getProducts({
-        category: activeCategory,
-        q: searchQuery.trim() || undefined,
-      })
+      .getProducts()
       .then((res) => {
-        if (!active) return;
-        setProducts(res.products);
+        setProduct(res.products[0] ?? null);
         setDataSource(res.source);
       })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [activeCategory, searchQuery]);
+      .finally(() => setLoading(false));
+  }, []);
+
+  const variants: ProductVariant[] = product?.variants ?? [];
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Navbar searchQuery={searchQuery} onSearchChange={setSearchQuery} />
+      <Navbar />
       <Hero />
 
       <main id="catalog" className="mx-auto w-full max-w-7xl flex-1 px-4 py-14 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between mb-8">
+        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between mb-10">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-terracotta">
-              Small-Batch Collection
+              Choose Your Pack Size
             </p>
             <h2 className="mt-1 font-display text-3xl font-bold text-tamarind sm:text-4xl">
-              Crafted for Everyday Nourishment
+              Pure Seedless Tamarind — 250g, 500g &amp; 1kg
             </h2>
+            <p className="mt-1.5 text-sm text-tamarind/70">
+              Hand-cleaned, sun-cured Dharmapuri tamarind packed fresh for everyday cooking.
+            </p>
           </div>
 
           {dataSource && (
@@ -64,59 +54,161 @@ export function HomePage() {
           )}
         </div>
 
-        {/* Category Filter Tabs */}
-        <div className="mb-8 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setActiveCategory('all')}
-            className={`rounded-full px-4 py-2 text-xs font-semibold transition cursor-pointer ${
-              activeCategory === 'all'
-                ? 'bg-tamarind text-cream shadow-xs'
-                : 'border border-sand bg-white text-tamarind hover:border-turmeric'
-            }`}
-          >
-            All Pantry Essentials
-          </button>
-          {categories.map((cat) => (
-            <button
-              key={cat.slug}
-              type="button"
-              onClick={() => setActiveCategory(cat.slug)}
-              className={`rounded-full px-4 py-2 text-xs font-semibold transition cursor-pointer ${
-                activeCategory === cat.slug
-                  ? 'bg-tamarind text-cream shadow-xs'
-                  : 'border border-sand bg-white text-tamarind hover:border-turmeric'
-              }`}
-            >
-              {cat.name}
-            </button>
-          ))}
-        </div>
-
-        {/* Product Grid */}
-        {loading ? (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {/* 3 Pack Size Cards: 250g, 500g, 1kg */}
+        {loading || !product ? (
+          <div className="grid gap-6 sm:grid-cols-3">
             {[1, 2, 3].map((n) => (
               <div key={n} className="h-96 animate-pulse rounded-2xl border border-sand bg-sand/40" />
             ))}
           </div>
-        ) : products.length === 0 ? (
-          <div className="rounded-2xl border border-sand bg-white p-12 text-center">
-            <p className="font-display text-xl font-semibold text-tamarind">No matching products found</p>
-            <p className="mt-1 text-sm text-tamarind/60">
-              Try clearing your search or switching categories.
-            </p>
-          </div>
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {products.map((product) => (
-              <ProductCard key={product.slug} product={product} />
-            ))}
+          <div className="grid gap-6 md:grid-cols-3">
+            {variants.map((variant) => {
+              const discountPct =
+                variant.compare_at_price_inr && variant.compare_at_price_inr > variant.price_inr
+                  ? Math.round(
+                      ((variant.compare_at_price_inr - variant.price_inr) /
+                        variant.compare_at_price_inr) *
+                        100,
+                    )
+                  : null;
+
+              const badgeText =
+                variant.label === '500g'
+                  ? 'MOST POPULAR'
+                  : variant.label === '1kg'
+                    ? 'BEST VALUE'
+                    : 'TRIAL PACK';
+
+              return (
+                <article
+                  key={variant.sku}
+                  className={`group flex flex-col overflow-hidden rounded-3xl border bg-white shadow-xs transition duration-200 hover:-translate-y-0.5 hover:shadow-xl ${
+                    variant.is_default ? 'border-terracotta ring-2 ring-turmeric/35' : 'border-sand'
+                  }`}
+                >
+                  <Link
+                    to={`/product/${product.slug}?variant=${encodeURIComponent(variant.sku)}`}
+                    className="relative block aspect-[4/3] overflow-hidden bg-sand/40"
+                  >
+                    <img
+                      src={product.image_url}
+                      alt={`${product.name} ${variant.label}`}
+                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    />
+                    <div className="absolute left-3.5 top-3.5 flex flex-wrap gap-1.5">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-tamarind/90 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-turmeric">
+                        <Sparkles className="h-3 w-3" />
+                        {badgeText}
+                      </span>
+                      {discountPct && (
+                        <span className="rounded-full bg-terracotta px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-cream">
+                          Save {discountPct}%
+                        </span>
+                      )}
+                    </div>
+                    <div className="absolute bottom-3 right-3 rounded-full bg-white/95 px-3.5 py-1 text-sm font-extrabold text-tamarind shadow">
+                      {variant.label}
+                    </div>
+                  </Link>
+
+                  <div className="flex flex-1 flex-col p-6">
+                    <div className="mb-1.5 flex items-center justify-between text-xs text-tamarind/60">
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="h-3.5 w-3.5 text-terracotta" />
+                        {product.origin}
+                      </span>
+                      <span className="font-semibold text-cardamom">In Stock</span>
+                    </div>
+
+                    <Link
+                      to={`/product/${product.slug}?variant=${encodeURIComponent(variant.sku)}`}
+                      className="hover:text-terracotta transition-colors"
+                    >
+                      <h3 className="font-display text-xl font-bold text-tamarind">
+                        Organic Tamarind — {variant.label}
+                      </h3>
+                    </Link>
+                    <p className="mt-1 text-sm text-tamarind/70">{variant.pack_subtitle}</p>
+
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {product.certifications.slice(0, 3).map((cert) => (
+                        <span
+                          key={cert}
+                          className="rounded-md bg-cardamom/10 px-2 py-0.5 text-[11px] font-semibold text-cardamom"
+                        >
+                          {cert}
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="mt-auto flex items-center justify-between gap-2 border-t border-sand/80 pt-5 mt-5">
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-2xl font-bold text-tamarind">₹{variant.price_inr}</span>
+                        {variant.compare_at_price_inr && (
+                          <span className="text-xs text-tamarind/45 line-through">
+                            ₹{variant.compare_at_price_inr}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <a
+                          href={buildProductWhatsAppUrl(product, variant.label, variant.price_inr)}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="Ask on WhatsApp"
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-sand text-cardamom transition hover:border-cardamom hover:bg-cardamom/10"
+                        >
+                          <MessageCircle className="h-4 w-4" />
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => addItem(product, variant, 1)}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-tamarind px-5 py-2.5 text-xs font-semibold text-cream transition hover:bg-terracotta cursor-pointer"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          Add {variant.label}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
+
+        {/* Single-product Quality Promise Strip */}
+        <section className="mt-14 grid gap-6 rounded-3xl border border-sand bg-white p-6 sm:grid-cols-3 sm:p-8">
+          <div className="space-y-1.5">
+            <Sun className="h-5 w-5 text-turmeric" />
+            <h3 className="font-display text-lg font-bold text-tamarind">Naturally Sun-Cured</h3>
+            <p className="text-xs leading-relaxed text-tamarind/70">
+              Slow-aged without chemical ripening or sulfur bleaching, preserving rich dark color and
+              deep tanginess.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <CheckCircle2 className="h-5 w-5 text-cardamom" />
+            <h3 className="font-display text-lg font-bold text-tamarind">100% Seedless &amp; Clean</h3>
+            <p className="text-xs leading-relaxed text-tamarind/70">
+              Every pod is hand-deseeded and fiber-sorted so you get pure tamarind pulp in every
+              250g, 500g, and 1kg pack.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <Sparkles className="h-5 w-5 text-terracotta" />
+            <h3 className="font-display text-lg font-bold text-tamarind">Airtight Freshness Seal</h3>
+            <p className="text-xs leading-relaxed text-tamarind/70">
+              Hygienically packed to stay soft and aromatic for up to 12 months in your kitchen
+              pantry.
+            </p>
+          </div>
+        </section>
       </main>
 
-      <SocialProofSection reelProducts={reelProducts} />
+      {product && <SocialProofSection product={product} />}
     </div>
   );
 }

@@ -1,10 +1,11 @@
-import { supabaseAdmin, isSupabaseConfigured } from '../config/supabase.js';
+import { supabaseAdmin } from '../config/supabase.js';
 import {
   FALLBACK_CATEGORIES,
   FALLBACK_PRODUCTS,
   FALLBACK_SOCIAL_LINKS,
   type CategoryRecord,
   type ProductRecord,
+  type ProductVariantRecord,
   type SocialLinkRecord,
 } from '../data/fallbackCatalog.js';
 
@@ -29,13 +30,23 @@ export interface ProductFilter {
   query?: string;
 }
 
+function normalizeProduct(raw: Record<string, unknown>, variants: ProductVariantRecord[]): ProductRecord {
+  const sortedVariants = [...variants].sort((a, b) => a.price_inr - b.price_inr);
+  return {
+    ...(raw as unknown as ProductRecord),
+    price_inr: Number(raw.price_inr),
+    compare_at_price_inr: raw.compare_at_price_inr ? Number(raw.compare_at_price_inr) : null,
+    variants: sortedVariants,
+  };
+}
+
 export async function listProducts(
   filter: ProductFilter = {},
 ): Promise<{ data: ProductRecord[]; source: 'supabase' | 'fallback' }> {
   if (supabaseAdmin) {
     let q = supabaseAdmin
       .from('products')
-      .select('*')
+      .select('*, product_variants(*)')
       .eq('is_available', true)
       .order('is_featured', { ascending: false });
 
@@ -51,11 +62,20 @@ export async function listProducts(
 
     const { data, error } = await q;
     if (!error && data && data.length > 0) {
-      const normalized = (data as ProductRecord[]).map((p) => ({
-        ...p,
-        price_inr: Number(p.price_inr),
-        compare_at_price_inr: p.compare_at_price_inr ? Number(p.compare_at_price_inr) : null,
-      }));
+      const normalized = data.map((row) => {
+        const rawVariants = Array.isArray(row.product_variants) ? row.product_variants : [];
+        const variants: ProductVariantRecord[] = rawVariants.map((v: Record<string, unknown>) => ({
+          id: String(v.id),
+          sku: String(v.sku),
+          label: String(v.label),
+          pack_subtitle: `${String(v.label)} Pack`,
+          price_inr: Number(v.price_inr),
+          compare_at_price_inr: v.compare_at_price_inr ? Number(v.compare_at_price_inr) : null,
+          stock_qty: Number(v.stock_qty ?? 0),
+          is_default: Boolean(v.is_default),
+        }));
+        return normalizeProduct(row, variants);
+      });
       return { data: applyTextFilter(normalized, filter.query), source: 'supabase' };
     }
   }
@@ -70,7 +90,7 @@ export async function listProducts(
   if (filter.reel) {
     items = items.filter((p) => p.is_reel_featured);
   }
-  return { data: applyTextFilter(items, filter.query), source: isSupabaseConfigured ? 'fallback' : 'fallback' };
+  return { data: applyTextFilter(items, filter.query), source: 'fallback' };
 }
 
 export async function getProductBySlug(
@@ -79,18 +99,25 @@ export async function getProductBySlug(
   if (supabaseAdmin) {
     const { data, error } = await supabaseAdmin
       .from('products')
-      .select('*')
+      .select('*, product_variants(*)')
       .eq('slug', slug)
       .eq('is_available', true)
       .maybeSingle();
 
     if (!error && data) {
+      const rawVariants = Array.isArray(data.product_variants) ? data.product_variants : [];
+      const variants: ProductVariantRecord[] = rawVariants.map((v: Record<string, unknown>) => ({
+        id: String(v.id),
+        sku: String(v.sku),
+        label: String(v.label),
+        pack_subtitle: `${String(v.label)} Pack`,
+        price_inr: Number(v.price_inr),
+        compare_at_price_inr: v.compare_at_price_inr ? Number(v.compare_at_price_inr) : null,
+        stock_qty: Number(v.stock_qty ?? 0),
+        is_default: Boolean(v.is_default),
+      }));
       return {
-        data: {
-          ...(data as ProductRecord),
-          price_inr: Number(data.price_inr),
-          compare_at_price_inr: data.compare_at_price_inr ? Number(data.compare_at_price_inr) : null,
-        },
+        data: normalizeProduct(data, variants),
         source: 'supabase',
       };
     }
@@ -123,6 +150,7 @@ function applyTextFilter(items: ProductRecord[], query?: string): ProductRecord[
       p.name.toLowerCase().includes(term) ||
       p.subtitle.toLowerCase().includes(term) ||
       p.origin.toLowerCase().includes(term) ||
-      p.description.toLowerCase().includes(term),
+      p.description.toLowerCase().includes(term) ||
+      p.variants.some((v) => v.label.toLowerCase().includes(term)),
   );
 }

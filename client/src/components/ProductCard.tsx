@@ -85,7 +85,7 @@ export function ProductCard({ product }: { product: Product }) {
             </a>
             <button
               type="button"
-              onClick={() => addItem(product, 1)}
+              onClick={() => addItem(product, undefined, 1)}
               className="inline-flex items-center gap-1.5 rounded-full bg-tamarind px-4 py-2 text-xs font-semibold text-cream transition hover:bg-terracotta cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />

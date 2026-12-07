@@ -91,7 +91,7 @@ export const api = {
       postal_code: string;
       country?: string;
     };
-    items: Array<{ slug: string; quantity: number }>;
+    items: Array<{ slug: string; variant_sku: string; quantity: number }>;
     payment_provider: 'razorpay' | 'stripe';
     utm?: Partial<UtmAttribution>;
   }) =>

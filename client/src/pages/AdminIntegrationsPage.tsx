@@ -44,7 +44,8 @@ export function AdminIntegrationsPage() {
       utm_medium: utmMedium,
       utm_campaign: utmCampaign,
     });
-    return `${window.location.origin}${utmPath}?${qs.toString()}`;
+    const sep = utmPath.includes('?') ? '&' : '?';
+    return `${window.location.origin}${utmPath}${sep}${qs.toString()}`;
   }, [utmSource, utmMedium, utmCampaign, utmPath]);
 
   const copyValue = (key: string, text: string) => {
@@ -258,7 +259,9 @@ export function AdminIntegrationsPage() {
                 >
                   <option value="/links">/links (Link-in-Bio Shop)</option>
                   <option value="/">/ (Main Storefront)</option>
-                  <option value="/product/aged-seedless-tamarind-paste">Tamarind Paste Product</option>
+                  <option value="/product/organic-seedless-tamarind?variant=TAM-250G">Tamarind 250g</option>
+                  <option value="/product/organic-seedless-tamarind?variant=TAM-500G">Tamarind 500g</option>
+                  <option value="/product/organic-seedless-tamarind?variant=TAM-1KG">Tamarind 1kg</option>
                 </select>
               </div>
             </div>

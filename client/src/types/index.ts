@@ -5,6 +5,17 @@ export interface Category {
   sort_order: number;
 }
 
+export interface ProductVariant {
+  id: string;
+  sku: string;
+  label: string;
+  pack_subtitle: string;
+  price_inr: number;
+  compare_at_price_inr: number | null;
+  stock_qty: number;
+  is_default: boolean;
+}
+
 export interface Product {
   id: string;
   slug: string;
@@ -26,6 +37,7 @@ export interface Product {
   reel_url?: string | null;
   image_url: string;
   gallery_urls: string[];
+  variants: ProductVariant[];
 }
 
 export interface SocialLinkItem {
@@ -42,6 +54,7 @@ export interface SocialLinkItem {
 
 export interface CartItem {
   product: Product;
+  variant: ProductVariant;
   quantity: number;
 }
 

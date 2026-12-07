@@ -49,7 +49,11 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
           postal_code: postalCode,
           country: 'India',
         },
-        items: items.map((i) => ({ slug: i.product.slug, quantity: i.quantity })),
+        items: items.map((i) => ({
+          slug: i.product.slug,
+          variant_sku: i.variant.sku,
+          quantity: i.quantity,
+        })),
         payment_provider: provider,
         utm: utm ?? undefined,
       });
@@ -65,7 +69,7 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
 
       trackCommerceEvent('Purchase', {
         valueInr: checkoutRes.amount_inr,
-        contentIds: items.map((i) => i.product.sku),
+        contentIds: items.map((i) => i.variant.sku),
         email,
         phone,
       });

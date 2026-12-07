@@ -1,41 +1,68 @@
 import { ArrowLeft, Check, Leaf, MapPin, MessageCircle, Share2, ShoppingBag } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Navbar } from '../components/Navbar';
 import { useCart } from '../context/CartContext';
 import { trackCommerceEvent } from '../lib/analytics';
 import { api } from '../lib/api';
 import { buildProductWhatsAppUrl } from '../lib/whatsapp';
-import type { Product } from '../types';
+import type { Product, ProductVariant } from '../types';
 
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { addItem } = useCart();
 
   const [product, setProduct] = useState<Product | null>(null);
+  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
   const [loading, setLoading] = useState(true);
   const [qty, setQty] = useState(1);
   const [copiedShare, setCopiedShare] = useState(false);
 
+  const requestedVariantSku = searchParams.get('variant');
+
   useEffect(() => {
-    if (!slug) return;
+    const targetSlug = slug || 'organic-seedless-tamarind';
     setLoading(true);
     api
-      .getProductBySlug(slug)
+      .getProductBySlug(targetSlug)
       .then((res) => {
         setProduct(res.product);
+        const variants = res.product.variants ?? [];
+        const matched =
+          (requestedVariantSku && variants.find((v) => v.sku === requestedVariantSku)) ||
+          variants.find((v) => v.is_default) ||
+          variants[0] ||
+          null;
+        setSelectedVariant(matched);
+
         trackCommerceEvent('ViewContent', {
-          valueInr: res.product.price_inr,
-          contentIds: [res.product.sku],
+          valueInr: matched ? matched.price_inr : res.product.price_inr,
+          contentIds: [matched ? matched.sku : res.product.sku],
         });
       })
       .catch(() => setProduct(null))
       .finally(() => setLoading(false));
-  }, [slug]);
+  }, [slug, requestedVariantSku]);
+
+  const activePrice = selectedVariant ? selectedVariant.price_inr : (product?.price_inr ?? 0);
+  const activeCompare = selectedVariant
+    ? selectedVariant.compare_at_price_inr
+    : (product?.compare_at_price_inr ?? null);
+  const activeWeight = selectedVariant ? selectedVariant.label : (product?.weight_label ?? '');
+  const activeStock = selectedVariant ? selectedVariant.stock_qty : (product?.stock_qty ?? 10);
+
+  const handleSelectVariant = (v: ProductVariant) => {
+    setSelectedVariant(v);
+    const next = new URLSearchParams(searchParams);
+    next.set('variant', v.sku);
+    setSearchParams(next, { replace: true });
+  };
 
   const handleCopyInstagramShareUrl = () => {
     if (!product) return;
-    const shareUrl = `${window.location.origin}/product/${product.slug}?utm_source=instagram&utm_medium=story_link&utm_campaign=product_share`;
+    const variantParam = selectedVariant ? `variant=${encodeURIComponent(selectedVariant.sku)}&` : '';
+    const shareUrl = `${window.location.origin}/product/${product.slug}?${variantParam}utm_source=instagram&utm_medium=story_link&utm_campaign=product_share`;
     navigator.clipboard.writeText(shareUrl);
     setCopiedShare(true);
     setTimeout(() => setCopiedShare(false), 2000);
@@ -51,7 +78,7 @@ export function ProductDetailPage() {
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-tamarind/70 hover:text-terracotta mb-8"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Catalog
+          Back to Packs
         </Link>
 
         {loading ? (
@@ -87,15 +114,44 @@ export function ProductDetailPage() {
                 <p className="mt-2 text-base text-tamarind/70">{product.subtitle}</p>
               </div>
 
+              {/* Weight Selector: 250g | 500g | 1kg */}
+              {product.variants?.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-tamarind">
+                    Select Pack Weight
+                  </p>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    {product.variants.map((v) => {
+                      const active = selectedVariant?.sku === v.sku;
+                      return (
+                        <button
+                          key={v.sku}
+                          type="button"
+                          onClick={() => handleSelectVariant(v)}
+                          className={`rounded-2xl border p-3 text-left transition cursor-pointer ${
+                            active
+                              ? 'border-tamarind bg-tamarind text-cream shadow-sm'
+                              : 'border-sand bg-white text-tamarind hover:border-turmeric'
+                          }`}
+                        >
+                          <p className="text-sm font-bold">{v.label}</p>
+                          <p className={`text-xs ${active ? 'text-turmeric' : 'text-tamarind/70'}`}>
+                            ₹{v.price_inr}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               <div className="flex items-baseline gap-3">
-                <span className="text-3xl font-bold text-tamarind">₹{product.price_inr}</span>
-                {product.compare_at_price_inr && (
-                  <span className="text-base text-tamarind/45 line-through">
-                    ₹{product.compare_at_price_inr}
-                  </span>
+                <span className="text-3xl font-bold text-tamarind">₹{activePrice}</span>
+                {activeCompare && (
+                  <span className="text-base text-tamarind/45 line-through">₹{activeCompare}</span>
                 )}
                 <span className="rounded-full bg-sand px-3 py-1 text-xs font-semibold text-tamarind">
-                  {product.weight_label}
+                  {activeWeight} Pack
                 </span>
               </div>
 
@@ -132,7 +188,7 @@ export function ProductDetailPage() {
                   <span className="px-3 text-sm font-bold">{qty}</span>
                   <button
                     type="button"
-                    onClick={() => setQty((q) => Math.min(product.stock_qty, q + 1))}
+                    onClick={() => setQty((q) => Math.min(activeStock, q + 1))}
                     className="px-3 py-1 text-base font-bold text-tamarind cursor-pointer"
                   >
                     +
@@ -141,18 +197,18 @@ export function ProductDetailPage() {
 
                 <button
                   type="button"
-                  onClick={() => addItem(product, qty)}
+                  onClick={() => addItem(product, selectedVariant ?? undefined, qty)}
                   className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-tamarind px-7 py-3.5 text-sm font-semibold text-cream shadow-md transition hover:bg-terracotta cursor-pointer"
                 >
                   <ShoppingBag className="h-4 w-4" />
-                  Add to Bag • ₹{product.price_inr * qty}
+                  Add {activeWeight} to Bag • ₹{activePrice * qty}
                 </button>
               </div>
 
               {/* Multi-platform Share / WhatsApp */}
               <div className="grid gap-3 sm:grid-cols-2 pt-2">
                 <a
-                  href={buildProductWhatsAppUrl(product)}
+                  href={buildProductWhatsAppUrl(product, activeWeight, activePrice)}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center justify-center gap-2 rounded-full border border-cardamom/35 bg-white px-4 py-2.5 text-xs font-semibold text-cardamom hover:bg-cardamom/5"

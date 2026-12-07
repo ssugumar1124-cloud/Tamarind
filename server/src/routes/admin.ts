@@ -117,6 +117,9 @@ adminRouter.get('/overview', async (req, res, next) => {
 
 const orderStatusSchema = z.object({
   order_status: z.enum(['created', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled']),
+  courier: z.string().trim().max(80).optional(),
+  tracking_number: z.string().trim().max(120).optional(),
+  tracking_url: z.string().trim().max(300).optional(),
 });
 
 adminRouter.patch('/orders/:orderNumber/status', async (req, res, next) => {
@@ -132,11 +135,46 @@ adminRouter.patch('/orders/:orderNumber/status', async (req, res, next) => {
       return;
     }
 
+    const updatePayload: Record<string, unknown> = {
+      order_status: parsed.data.order_status,
+    };
+
+    if (
+      parsed.data.courier !== undefined ||
+      parsed.data.tracking_number !== undefined ||
+      parsed.data.tracking_url !== undefined
+    ) {
+      const { data: existing } = await supabaseAdmin
+        .from('orders')
+        .select('shipping_address')
+        .eq('order_number', req.params.orderNumber)
+        .maybeSingle();
+
+      const currentAddress =
+        existing?.shipping_address && typeof existing.shipping_address === 'object'
+          ? (existing.shipping_address as Record<string, unknown>)
+          : {};
+
+      const prevTracking =
+        currentAddress._tracking && typeof currentAddress._tracking === 'object'
+          ? (currentAddress._tracking as Record<string, string>)
+          : {};
+
+      updatePayload.shipping_address = {
+        ...currentAddress,
+        _tracking: {
+          courier: parsed.data.courier ?? prevTracking.courier ?? '',
+          tracking_number: parsed.data.tracking_number ?? prevTracking.tracking_number ?? '',
+          tracking_url: parsed.data.tracking_url ?? prevTracking.tracking_url ?? '',
+        },
+      };
+    }
+
     const { data, error } = await supabaseAdmin
       .from('orders')
-      .update({ order_status: parsed.data.order_status })
+      .update(updatePayload)
       .eq('order_number', req.params.orderNumber)
-      .select('order_number, order_status')
+      .select('order_number, order_status, shipping_address')
       .single();
 
     if (error || !data) {

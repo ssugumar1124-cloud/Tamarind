@@ -467,6 +467,87 @@ ordersRouter.post('/razorpay-webhook', async (req, res, next) => {
   }
 });
 
+ordersRouter.get('/track/:orderNumber', async (req, res, next) => {
+  try {
+    const orderNumber = req.params.orderNumber.trim().toUpperCase();
+    if (!orderNumber) {
+      res.status(400).json({ error: 'Order number is required' });
+      return;
+    }
+
+    if (supabaseAdmin) {
+      const { data, error } = await supabaseAdmin
+        .from('orders')
+        .select('order_number, order_status, payment_status, payment_provider, subtotal_inr, shipping_inr, total_inr, shipping_address, created_at, updated_at, order_items(product_name, variant_label, quantity, line_total_inr)')
+        .eq('order_number', orderNumber)
+        .maybeSingle();
+
+      if (!error && data) {
+        const addr = (data.shipping_address ?? {}) as Record<string, unknown>;
+        const tracking = (addr._tracking ?? null) as {
+          courier?: string;
+          tracking_number?: string;
+          tracking_url?: string;
+        } | null;
+
+        res.json({
+          order: {
+            order_number: data.order_number,
+            order_status: data.order_status,
+            payment_status: data.payment_status,
+            payment_provider: data.payment_provider,
+            subtotal_inr: Number(data.subtotal_inr),
+            shipping_inr: Number(data.shipping_inr),
+            total_inr: Number(data.total_inr),
+            city: String(addr.city || ''),
+            state: String(addr.state || ''),
+            area: String(addr.line2 || ''),
+            tracking,
+            items: data.order_items ?? [],
+            created_at: data.created_at,
+            updated_at: data.updated_at,
+          },
+          source: 'supabase',
+        });
+        return;
+      }
+    }
+
+    const memOrder = inMemoryOrders.get(orderNumber);
+    if (!memOrder) {
+      res.status(404).json({ error: `Order "${orderNumber}" not found. Please check your Order ID.` });
+      return;
+    }
+
+    res.json({
+      order: {
+        order_number: memOrder.order_number,
+        order_status: memOrder.order_status,
+        payment_status: memOrder.payment_status,
+        payment_provider: memOrder.payment_provider,
+        subtotal_inr: memOrder.subtotal_inr,
+        shipping_inr: memOrder.shipping_inr,
+        total_inr: memOrder.total_inr,
+        city: memOrder.shipping_address?.city || '',
+        state: memOrder.shipping_address?.state || '',
+        area: memOrder.shipping_address?.line2 || '',
+        tracking: null,
+        items: memOrder.items.map((i) => ({
+          product_name: i.product_name,
+          variant_label: i.variant_label,
+          quantity: i.quantity,
+          line_total_inr: i.line_total_inr,
+        })),
+        created_at: memOrder.created_at,
+        updated_at: memOrder.created_at,
+      },
+      source: 'memory',
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 ordersRouter.get('/:orderNumber', async (req, res, next) => {
   try {
     const orderNumber = req.params.orderNumber;

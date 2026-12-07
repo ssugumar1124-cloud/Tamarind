@@ -51,6 +51,7 @@ export function Footer() {
           <p className="font-semibold text-turmeric">Policies &amp; Support</p>
           <ul className="space-y-2 text-cream/75">
             <li><Link to="/" className="hover:text-cream">Shop Tamarind (250g–1kg)</Link></li>
+            <li><Link to="/track-order" className="hover:text-cream">Track Your Order</Link></li>
             <li><Link to="/links" className="hover:text-cream">Instagram Link-in-Bio</Link></li>
             <li><Link to="/privacy-policy" className="hover:text-cream">Privacy Policy</Link></li>
             <li><Link to="/terms" className="hover:text-cream">Terms &amp; Conditions</Link></li>

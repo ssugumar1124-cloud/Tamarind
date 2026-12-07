@@ -50,6 +50,9 @@ export function Navbar({ searchQuery = '', onSearchChange }: NavbarProps) {
           <Link to="/" className={navLinkClass('/')}>
             Shop Tamarind
           </Link>
+          <Link to="/track-order" className={navLinkClass('/track-order')}>
+            Track Order
+          </Link>
           <Link to="/links" className={`${navLinkClass('/links')} inline-flex items-center gap-1.5`}>
             <Instagram className="h-4 w-4 text-terracotta" />
             Link-in-Bio Shop

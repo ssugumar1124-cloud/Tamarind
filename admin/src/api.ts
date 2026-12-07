@@ -43,6 +43,11 @@ export interface AdminOverview {
       city?: string;
       state?: string;
       postal_code?: string;
+      _tracking?: {
+        courier?: string;
+        tracking_number?: string;
+        tracking_url?: string;
+      };
     };
     subtotal_inr: number;
     shipping_inr: number;
@@ -132,13 +137,18 @@ export const adminApi = {
       headers: { 'x-admin-key': adminKey },
     }),
 
-  updateOrderStatus: (adminKey: string, orderNumber: string, order_status: string) =>
+  updateOrderStatus: (
+    adminKey: string,
+    orderNumber: string,
+    order_status: string,
+    tracking?: { courier?: string; tracking_number?: string; tracking_url?: string },
+  ) =>
     request<{ updated: boolean; order: { order_number: string; order_status: string } }>(
       `/admin/orders/${encodeURIComponent(orderNumber)}/status`,
       {
         method: 'PATCH',
         headers: { 'x-admin-key': adminKey },
-        body: JSON.stringify({ order_status }),
+        body: JSON.stringify({ order_status, ...tracking }),
       },
     ),
 

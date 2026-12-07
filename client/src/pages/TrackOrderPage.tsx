@@ -1,0 +1,307 @@
+import {
+  CheckCircle2,
+  ExternalLink,
+  MapPin,
+  MessageCircle,
+  Package,
+  PackageCheck,
+  Search,
+  Truck,
+  XCircle,
+} from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Navbar } from '../components/Navbar';
+import { BRAND_CONFIG } from '../config/brand';
+import { api } from '../lib/api';
+import { buildWhatsAppLink } from '../lib/whatsapp';
+
+type TrackedOrder = Awaited<ReturnType<typeof api.trackOrder>>['order'];
+
+const RECENT_ORDERS_KEY = 'tamarind_recent_orders';
+
+const STEPS = [
+  { key: 'created', label: 'Order Placed', icon: Package },
+  { key: 'confirmed', label: 'Confirmed', icon: CheckCircle2 },
+  { key: 'packed', label: 'Packed', icon: PackageCheck },
+  { key: 'shipped', label: 'Shipped', icon: Truck },
+  { key: 'delivered', label: 'Delivered', icon: CheckCircle2 },
+];
+
+export function TrackOrderPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialQuery = searchParams.get('order') || '';
+
+  const [orderInput, setOrderInput] = useState(initialQuery);
+  const [order, setOrder] = useState<TrackedOrder | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [recentOrders, setRecentOrders] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(RECENT_ORDERS_KEY);
+      return saved ? (JSON.parse(saved) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const performLookup = useCallback(
+    async (orderId: string) => {
+      const clean = orderId.trim().toUpperCase();
+      if (!clean) return;
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await api.trackOrder(clean);
+        setOrder(res.order);
+        setSearchParams({ order: clean }, { replace: true });
+        setRecentOrders((prev) => {
+          const updated = [clean, ...prev.filter((id) => id !== clean)].slice(0, 5);
+          localStorage.setItem(RECENT_ORDERS_KEY, JSON.stringify(updated));
+          return updated;
+        });
+      } catch (err) {
+        setOrder(null);
+        setError(err instanceof Error ? err.message : 'Order not found');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [setSearchParams],
+  );
+
+  useEffect(() => {
+    if (initialQuery) {
+      performLookup(initialQuery);
+    }
+  }, [initialQuery, performLookup]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    performLookup(orderInput);
+  };
+
+  const currentStepIndex = order
+    ? STEPS.findIndex((s) => s.key === order.order_status)
+    : -1;
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <Navbar />
+
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12 sm:px-6 lg:px-8 space-y-8">
+        <div className="text-center space-y-2">
+          <p className="text-xs font-bold uppercase tracking-widest text-terracotta">
+            Live Order Status
+          </p>
+          <h1 className="font-display text-3xl font-bold text-tamarind sm:text-4xl">
+            Track Your Tamarind Order
+          </h1>
+          <p className="text-sm text-tamarind/70">
+            Enter your Order ID (for example <code>TAM-20261207-DEMO1</code>) to check live
+            packing, shipping, and delivery updates.
+          </p>
+        </div>
+
+        {/* Search Box */}
+        <form
+          onSubmit={handleSubmit}
+          className="flex flex-col gap-3 rounded-3xl border border-sand bg-white p-5 shadow-xs sm:flex-row"
+        >
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-tamarind/45" />
+            <input
+              required
+              value={orderInput}
+              onChange={(e) => setOrderInput(e.target.value)}
+              placeholder="Enter Order ID (e.g. TAM-20261207-XXXX)"
+              className="w-full rounded-full border border-sand bg-cream py-3 pl-10 pr-4 text-sm font-semibold uppercase tracking-wide text-tamarind placeholder:normal-case placeholder:font-normal focus:border-turmeric focus:outline-none"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={loading}
+            className="rounded-full bg-tamarind px-7 py-3 text-sm font-semibold text-cream shadow hover:bg-terracotta disabled:opacity-55 cursor-pointer"
+          >
+            {loading ? 'Checking...' : 'Track Order'}
+          </button>
+        </form>
+
+        {/* Saved Recent Orders on This Device */}
+        {recentOrders.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="font-semibold text-tamarind/65">Your recent orders:</span>
+            {recentOrders.map((id) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setOrderInput(id);
+                  performLookup(id);
+                }}
+                className="rounded-full border border-sand bg-white px-3 py-1 font-bold text-tamarind hover:border-turmeric cursor-pointer"
+              >
+                {id}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {error && (
+          <div className="rounded-2xl border border-terracotta/40 bg-terracotta/10 px-5 py-4 text-sm text-terracotta">
+            {error}
+          </div>
+        )}
+
+        {/* Order Status Result */}
+        {order && (
+          <div className="rounded-3xl border border-sand bg-white p-6 sm:p-8 shadow-sm space-y-7">
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-sand pb-5">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-tamarind/60">
+                  Order Number
+                </p>
+                <h2 className="font-display text-2xl font-bold text-tamarind">
+                  {order.order_number}
+                </h2>
+                <p className="mt-1 text-xs text-tamarind/65">
+                  Placed on {new Date(order.created_at).toLocaleString()}
+                </p>
+              </div>
+              <div className="text-right space-y-1">
+                <span className="inline-block rounded-full bg-cardamom/15 px-3.5 py-1 text-xs font-bold uppercase text-cardamom">
+                  {order.order_status}
+                </span>
+                <p className="text-xs text-tamarind/65">
+                  Payment: <strong className="uppercase">{order.payment_status}</strong> (
+                  {order.payment_provider})
+                </p>
+              </div>
+            </div>
+
+            {/* Progress Stepper */}
+            {order.order_status === 'cancelled' ? (
+              <div className="flex items-center gap-3 rounded-2xl border border-terracotta/30 bg-terracotta/10 p-4 text-sm text-terracotta">
+                <XCircle className="h-5 w-5 shrink-0" />
+                <span>
+                  This order was cancelled. Please contact us on WhatsApp if you need refund
+                  assistance.
+                </span>
+              </div>
+            ) : (
+              <div className="grid grid-cols-5 gap-2">
+                {STEPS.map((step, idx) => {
+                  const Icon = step.icon;
+                  const completed = currentStepIndex >= idx;
+                  const active = currentStepIndex === idx;
+                  return (
+                    <div key={step.key} className="flex flex-col items-center text-center gap-2">
+                      <div
+                        className={`flex h-10 w-10 items-center justify-center rounded-full border-2 transition ${
+                          completed
+                            ? 'border-cardamom bg-cardamom text-white'
+                            : 'border-sand bg-cream text-tamarind/40'
+                        } ${active ? 'ring-4 ring-turmeric/35' : ''}`}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </div>
+                      <span
+                        className={`text-[11px] font-semibold leading-tight ${
+                          completed ? 'text-tamarind' : 'text-tamarind/45'
+                        }`}
+                      >
+                        {step.label}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Courier / Tracking Info if Added by Admin */}
+            {order.tracking && (order.tracking.courier || order.tracking.tracking_number) && (
+              <div className="rounded-2xl border border-turmeric/40 bg-turmeric/10 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5 text-sm">
+                  <p className="text-xs font-bold uppercase tracking-wider text-tamarind">
+                    Courier Dispatch Details
+                  </p>
+                  <p className="font-semibold text-tamarind">
+                    {order.tracking.courier || 'Courier Partner'} • Tracking ID:{' '}
+                    <span className="font-mono font-bold text-terracotta">
+                      {order.tracking.tracking_number || '-'}
+                    </span>
+                  </p>
+                </div>
+                {order.tracking.tracking_url && (
+                  <a
+                    href={order.tracking.tracking_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-tamarind px-4 py-2 text-xs font-semibold text-cream hover:bg-terracotta"
+                  >
+                    Track Shipment <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                )}
+              </div>
+            )}
+
+            {/* Items & Destination */}
+            <div className="grid gap-5 sm:grid-cols-2 border-t border-sand pt-5 text-sm">
+              <div className="space-y-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-tamarind/60">
+                  Items Ordered
+                </p>
+                <ul className="space-y-1.5">
+                  {order.items.map((item, idx) => (
+                    <li key={`${item.variant_label}-${idx}`} className="flex justify-between">
+                      <span>
+                        {item.quantity}× {item.product_name} ({item.variant_label})
+                      </span>
+                      <span className="font-bold">₹{item.line_total_inr}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex justify-between border-t border-sand pt-2 font-bold text-tamarind">
+                  <span>Total Paid</span>
+                  <span>₹{order.total_inr}</span>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-tamarind/60">
+                  Delivery Destination
+                </p>
+                <p className="inline-flex items-start gap-1.5 text-tamarind/85">
+                  <MapPin className="h-4 w-4 shrink-0 text-terracotta mt-0.5" />
+                  <span>
+                    {order.area ? `${order.area}, ` : ''}
+                    {order.city}, {order.state}
+                  </span>
+                </p>
+                <div className="pt-2">
+                  <a
+                    href={buildWhatsAppLink(
+                      `Hi ${BRAND_CONFIG.name}! Checking status for my order ${order.order_number}.`,
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-cardamom/35 px-4 py-2 text-xs font-semibold text-cardamom hover:bg-cardamom/5"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    Ask About This Order on WhatsApp
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="text-center">
+          <Link to="/" className="text-xs font-semibold text-tamarind/70 hover:text-terracotta">
+            ← Continue Shopping Sindhuja Fin Tamarind
+          </Link>
+        </div>
+      </main>
+    </div>
+  );
+}

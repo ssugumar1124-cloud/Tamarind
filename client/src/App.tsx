@@ -10,6 +10,7 @@ import { BioLinksPage } from './pages/BioLinksPage';
 import { HomePage } from './pages/HomePage';
 import { PolicyPage } from './pages/PolicyPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
+import { TrackOrderPage } from './pages/TrackOrderPage';
 
 function AnalyticsListener() {
   const location = useLocation();
@@ -38,6 +39,7 @@ function AppShell() {
         <Route path="/" element={<HomePage />} />
         <Route path="/product/:slug" element={<ProductDetailPage />} />
         <Route path="/links" element={<BioLinksPage />} />
+        <Route path="/track-order" element={<TrackOrderPage />} />
         <Route path="/privacy-policy" element={<PolicyPage type="privacy" />} />
         <Route path="/terms" element={<PolicyPage type="terms" />} />
         <Route path="/shipping-policy" element={<PolicyPage type="shipping" />} />

@@ -1,5 +1,6 @@
 import { CheckCircle2, CreditCard, Lock, MapPin, ShieldCheck, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { BRAND_CONFIG } from '../config/brand';
 import { useCart } from '../context/CartContext';
 import { getStoredUtm, trackCommerceEvent } from '../lib/analytics';
@@ -216,6 +217,15 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
         });
 
         clearCart();
+        try {
+          const prev = JSON.parse(localStorage.getItem('tamarind_recent_orders') || '[]') as string[];
+          localStorage.setItem(
+            'tamarind_recent_orders',
+            JSON.stringify([verifyRes.order_number, ...prev.filter((id) => id !== verifyRes.order_number)].slice(0, 5)),
+          );
+        } catch {
+          // ignore storage errors
+        }
         setConfirmedOrder({
           order_number: verifyRes.order_number,
           mode: verifyRes.mode,
@@ -303,16 +313,28 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
               Payment Mode: <span className="font-bold uppercase">{confirmedOrder.mode}</span> •
               Conversion tracked to Meta CAPI &amp; UTM Attribution
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setConfirmedOrder(null);
-                onClose();
-              }}
-              className="rounded-full bg-tamarind px-8 py-3 text-sm font-semibold text-cream hover:bg-terracotta cursor-pointer"
-            >
-              Continue Shopping
-            </button>
+            <div className="flex flex-wrap justify-center gap-3 pt-2">
+              <Link
+                to={`/track-order?order=${encodeURIComponent(confirmedOrder.order_number)}`}
+                onClick={() => {
+                  setConfirmedOrder(null);
+                  onClose();
+                }}
+                className="rounded-full bg-tamarind px-7 py-3 text-sm font-semibold text-cream hover:bg-terracotta"
+              >
+                Track Order Status →
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmedOrder(null);
+                  onClose();
+                }}
+                className="rounded-full border border-sand bg-white px-7 py-3 text-sm font-semibold text-tamarind hover:border-turmeric cursor-pointer"
+              >
+                Continue Shopping
+              </button>
+            </div>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-5">

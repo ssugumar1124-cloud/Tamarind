@@ -130,4 +130,34 @@ export const api = {
         state: string;
       }>;
     }>(`/pincode/${encodeURIComponent(pin)}`),
+
+  trackOrder: (orderNumber: string) =>
+    request<{
+      order: {
+        order_number: string;
+        order_status: string;
+        payment_status: string;
+        payment_provider: string;
+        subtotal_inr: number;
+        shipping_inr: number;
+        total_inr: number;
+        city: string;
+        state: string;
+        area: string;
+        tracking: {
+          courier?: string;
+          tracking_number?: string;
+          tracking_url?: string;
+        } | null;
+        items: Array<{
+          product_name: string;
+          variant_label: string;
+          quantity: number;
+          line_total_inr: number;
+        }>;
+        created_at: string;
+        updated_at: string;
+      };
+      source: string;
+    }>(`/orders/track/${encodeURIComponent(orderNumber)}`),
 };

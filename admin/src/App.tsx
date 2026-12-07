@@ -61,6 +61,9 @@ export function App() {
   const [variantDrafts, setVariantDrafts] = useState<
     Record<string, { price_inr: string; compare_at_price_inr: string; stock_qty: string }>
   >({});
+  const [trackingDrafts, setTrackingDrafts] = useState<
+    Record<string, { courier: string; tracking_number: string }>
+  >({});
 
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [utmSource, setUtmSource] = useState('instagram');
@@ -90,6 +93,14 @@ export function App() {
         };
       }
       setVariantDrafts(drafts);
+      const tDrafts: Record<string, { courier: string; tracking_number: string }> = {};
+      for (const o of overview.orders ?? []) {
+        tDrafts[o.order_number] = {
+          courier: o.shipping_address?._tracking?.courier ?? '',
+          tracking_number: o.shipping_address?._tracking?.tracking_number ?? '',
+        };
+      }
+      setTrackingDrafts(tDrafts);
       setIsUnlocked(true);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to load admin data';
@@ -134,13 +145,23 @@ export function App() {
 
   const handleOrderStatusChange = async (orderNumber: string, newStatus: string) => {
     try {
-      await adminApi.updateOrderStatus(adminKey, orderNumber, newStatus);
+      const t = trackingDrafts[orderNumber];
+      await adminApi.updateOrderStatus(adminKey, orderNumber, newStatus, t);
       setData((prev) =>
         prev
           ? {
               ...prev,
               orders: prev.orders.map((o) =>
-                o.order_number === orderNumber ? { ...o, order_status: newStatus } : o,
+                o.order_number === orderNumber
+                  ? {
+                      ...o,
+                      order_status: newStatus,
+                      shipping_address: {
+                        ...o.shipping_address,
+                        _tracking: t,
+                      },
+                    }
+                  : o,
               ),
             }
           : prev,
@@ -620,11 +641,11 @@ export function App() {
                               {o.utm_source || 'direct'}
                             </span>
                           </td>
-                          <td className="py-3.5 pr-4">
+                          <td className="py-3.5 pr-4 space-y-1.5">
                             <select
                               value={o.order_status}
                               onChange={(e) => handleOrderStatusChange(o.order_number, e.target.value)}
-                              className="rounded-lg border border-sand bg-white px-2.5 py-1.5 text-xs font-semibold text-tamarind"
+                              className="w-full rounded-lg border border-sand bg-white px-2.5 py-1.5 text-xs font-semibold text-tamarind"
                             >
                               {ORDER_STATUS_OPTIONS.map((st) => (
                                 <option key={st} value={st}>
@@ -632,12 +653,54 @@ export function App() {
                                 </option>
                               ))}
                             </select>
+                            <div className="flex gap-1">
+                              <input
+                                value={trackingDrafts[o.order_number]?.courier ?? ''}
+                                onChange={(e) =>
+                                  setTrackingDrafts((prev) => ({
+                                    ...prev,
+                                    [o.order_number]: {
+                                      courier: e.target.value,
+                                      tracking_number: prev[o.order_number]?.tracking_number ?? '',
+                                    },
+                                  }))
+                                }
+                                placeholder="Courier (DTDC/Post)"
+                                className="w-24 rounded border border-sand bg-cream px-1.5 py-1 text-[11px]"
+                              />
+                              <input
+                                value={trackingDrafts[o.order_number]?.tracking_number ?? ''}
+                                onChange={(e) =>
+                                  setTrackingDrafts((prev) => ({
+                                    ...prev,
+                                    [o.order_number]: {
+                                      courier: prev[o.order_number]?.courier ?? '',
+                                      tracking_number: e.target.value,
+                                    },
+                                  }))
+                                }
+                                placeholder="Tracking ID"
+                                className="w-24 rounded border border-sand bg-cream px-1.5 py-1 text-[11px]"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleOrderStatusChange(o.order_number, o.order_status)}
+                                title="Save courier & tracking ID"
+                                className="rounded bg-tamarind px-2 py-1 text-[10px] font-bold text-cream hover:bg-terracotta cursor-pointer"
+                              >
+                                Save
+                              </button>
+                            </div>
                           </td>
                           <td className="py-3.5">
                             <a
                               href={buildWhatsAppUrl(
                                 o.customer_phone,
-                                `Hi ${o.customer_name}! Update on your ${BRAND_NAME} order ${o.order_number} (₹${o.total_inr}): Status is now "${o.order_status}".`,
+                                `Hi ${o.customer_name}! Update on your ${BRAND_NAME} order ${o.order_number} (₹${o.total_inr}): Status is now "${o.order_status}".${
+                                  trackingDrafts[o.order_number]?.tracking_number
+                                    ? ` Courier: ${trackingDrafts[o.order_number]?.courier || 'Courier'} (${trackingDrafts[o.order_number]?.tracking_number}).`
+                                    : ''
+                                } Track live status here: ${STOREFRONT_URL}/track-order?order=${encodeURIComponent(o.order_number)}`,
                               )}
                               target="_blank"
                               rel="noreferrer"

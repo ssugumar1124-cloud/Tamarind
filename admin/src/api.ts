@@ -1,0 +1,155 @@
+const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api';
+
+export interface ProductVariant {
+  id: string;
+  sku: string;
+  label: string;
+  pack_subtitle: string;
+  price_inr: number;
+  compare_at_price_inr: number | null;
+  stock_qty: number;
+  is_default: boolean;
+}
+
+export interface AdminOverview {
+  source: string;
+  metrics: {
+    total_revenue_inr: number;
+    total_orders: number;
+    paid_orders: number;
+    pending_orders: number;
+    total_utm_visits: number;
+    total_stock_units: number;
+  };
+  channel_visits: Record<string, number>;
+  channel_revenue: Record<string, number>;
+  orders: Array<{
+    id: string;
+    order_number: string;
+    customer_name: string;
+    customer_email: string;
+    customer_phone: string;
+    shipping_address: {
+      line1?: string;
+      line2?: string;
+      alternate_phone?: string;
+      city?: string;
+      state?: string;
+      postal_code?: string;
+    };
+    subtotal_inr: number;
+    shipping_inr: number;
+    total_inr: number;
+    payment_provider: string;
+    payment_status: string;
+    order_status: string;
+    utm_source: string | null;
+    utm_medium: string | null;
+    utm_campaign: string | null;
+    created_at: string;
+    order_items?: Array<{
+      id: string;
+      product_name: string;
+      variant_label: string;
+      sku: string;
+      quantity: number;
+      line_total_inr: number;
+    }>;
+  }>;
+  product: {
+    id: string;
+    name: string;
+    slug: string;
+    variants: ProductVariant[];
+  };
+  utm_events: Array<{
+    id: string;
+    session_id: string;
+    utm_source: string | null;
+    utm_medium: string | null;
+    utm_campaign: string | null;
+    landing_path: string;
+    created_at: string;
+  }>;
+  social_links: Array<{
+    id: string;
+    title: string;
+    subtitle: string | null;
+    badge: string | null;
+    target_url: string;
+    platform: string;
+    is_active: boolean;
+  }>;
+  integrations: {
+    supabase_connected: boolean;
+    cod_enabled: boolean;
+    razorpay_configured: boolean;
+    stripe_configured: boolean;
+    meta_pixel_configured: boolean;
+    meta_capi_configured: boolean;
+    instagram_handle: string;
+    whatsapp_number: string;
+    feeds: {
+      meta_catalog_csv: string;
+      google_merchant_xml: string;
+    };
+  };
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const { headers, ...rest } = init ?? {};
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...rest,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(headers ?? {}),
+    },
+  });
+
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({ error: res.statusText }));
+    throw new Error(errBody.error || `Request failed with ${res.status}`);
+  }
+  return res.json() as Promise<T>;
+}
+
+export const adminApi = {
+  login: (passcode: string) =>
+    request<{ authenticated: boolean }>('/admin/login', {
+      method: 'POST',
+      body: JSON.stringify({ passcode }),
+    }),
+
+  getOverview: (adminKey: string) =>
+    request<AdminOverview>('/admin/overview', {
+      headers: { 'x-admin-key': adminKey },
+    }),
+
+  updateOrderStatus: (adminKey: string, orderNumber: string, order_status: string) =>
+    request<{ updated: boolean; order: { order_number: string; order_status: string } }>(
+      `/admin/orders/${encodeURIComponent(orderNumber)}/status`,
+      {
+        method: 'PATCH',
+        headers: { 'x-admin-key': adminKey },
+        body: JSON.stringify({ order_status }),
+      },
+    ),
+
+  updateVariant: (
+    adminKey: string,
+    sku: string,
+    payload: { price_inr: number; compare_at_price_inr: number | null; stock_qty: number },
+  ) =>
+    request<{ updated: boolean }>(`/admin/variants/${encodeURIComponent(sku)}`, {
+      method: 'PATCH',
+      headers: { 'x-admin-key': adminKey },
+      body: JSON.stringify(payload),
+    }),
+
+  toggleSocialLink: (adminKey: string, id: string, is_active: boolean) =>
+    request<{ updated: boolean }>(`/admin/social-links/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'x-admin-key': adminKey },
+      body: JSON.stringify({ is_active }),
+    }),
+};

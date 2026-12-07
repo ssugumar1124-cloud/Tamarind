@@ -7,8 +7,8 @@ const envSchema = z.object({
   PORT: z.coerce.number().default(5000),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   STORE_URL: z.string().default('http://localhost:5173'),
-  CLIENT_ORIGIN: z.string().default('http://localhost:5173'),
-  BRAND_NAME: z.string().default('Tamarind Organics'),
+  CLIENT_ORIGIN: z.string().default('http://localhost:5173,http://localhost:5174'),
+  BRAND_NAME: z.string().default('Sindhuja Fin Tamarind'),
 
   SUPABASE_URL: z.string().optional().default(''),
   SUPABASE_ANON_KEY: z.string().optional().default(''),
@@ -16,6 +16,7 @@ const envSchema = z.object({
 
   RAZORPAY_KEY_ID: z.string().optional().default(''),
   RAZORPAY_KEY_SECRET: z.string().optional().default(''),
+  RAZORPAY_WEBHOOK_SECRET: z.string().optional().default(''),
   STRIPE_SECRET_KEY: z.string().optional().default(''),
   STRIPE_WEBHOOK_SECRET: z.string().optional().default(''),
 
@@ -23,6 +24,7 @@ const envSchema = z.object({
   META_CONVERSIONS_API_TOKEN: z.string().optional().default(''),
   WHATSAPP_BUSINESS_NUMBER: z.string().optional().default('919876543210'),
   INSTAGRAM_HANDLE: z.string().optional().default('tamarind.organics'),
+  ADMIN_ACCESS_KEY: z.string().optional().default('sugu'),
 });
 
 const parsed = envSchema.safeParse(process.env);

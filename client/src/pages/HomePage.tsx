@@ -16,14 +16,20 @@ export function HomePage() {
   const [dataSource, setDataSource] = useState<string>('');
 
   useEffect(() => {
+    const fetchCatalog = () => {
+      api
+        .getProducts()
+        .then((res) => {
+          setProduct(res.products[0] ?? null);
+          setDataSource(res.source);
+        })
+        .finally(() => setLoading(false));
+    };
+
     setLoading(true);
-    api
-      .getProducts()
-      .then((res) => {
-        setProduct(res.products[0] ?? null);
-        setDataSource(res.source);
-      })
-      .finally(() => setLoading(false));
+    fetchCatalog();
+    window.addEventListener('focus', fetchCatalog);
+    return () => window.removeEventListener('focus', fetchCatalog);
   }, []);
 
   const variants: ProductVariant[] = product?.variants ?? [];
@@ -31,7 +37,7 @@ export function HomePage() {
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
-      <Hero />
+      <Hero variants={variants} />
 
       <main id="catalog" className="mx-auto w-full max-w-7xl flex-1 px-4 py-14 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between mb-10">
@@ -80,6 +86,13 @@ export function HomePage() {
                     ? 'BEST VALUE'
                     : 'TRIAL PACK';
 
+              const packImage =
+                variant.label === '250g'
+                  ? '/images/tamarind/tamarind-label-green.jpg'
+                  : variant.label === '1kg'
+                    ? '/images/tamarind/tamarind-art-terracotta.jpg'
+                    : '/images/tamarind/tamarind-pack-gold.jpg';
+
               return (
                 <article
                   key={variant.sku}
@@ -92,7 +105,7 @@ export function HomePage() {
                     className="relative block aspect-[4/3] overflow-hidden bg-sand/40"
                   >
                     <img
-                      src={product.image_url}
+                      src={packImage}
                       alt={`${product.name} ${variant.label}`}
                       className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                     />
@@ -118,7 +131,13 @@ export function HomePage() {
                         <MapPin className="h-3.5 w-3.5 text-terracotta" />
                         {product.origin}
                       </span>
-                      <span className="font-semibold text-cardamom">In Stock</span>
+                      <span
+                        className={`font-semibold ${
+                          variant.stock_qty > 0 ? 'text-cardamom' : 'text-terracotta'
+                        }`}
+                      >
+                        {variant.stock_qty > 0 ? `In Stock (${variant.stock_qty})` : 'Out of Stock'}
+                      </span>
                     </div>
 
                     <Link
@@ -164,11 +183,12 @@ export function HomePage() {
                         </a>
                         <button
                           type="button"
+                          disabled={variant.stock_qty <= 0}
                           onClick={() => addItem(product, variant, 1)}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-tamarind px-5 py-2.5 text-xs font-semibold text-cream transition hover:bg-terracotta cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-tamarind px-5 py-2.5 text-xs font-semibold text-cream transition hover:bg-terracotta cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                         >
                           <Plus className="h-3.5 w-3.5" />
-                          Add {variant.label}
+                          {variant.stock_qty > 0 ? `Add ${variant.label}` : 'Sold Out'}
                         </button>
                       </div>
                     </div>

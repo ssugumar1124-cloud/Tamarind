@@ -1,7 +1,7 @@
-# ==============================================================================
-# Tamarind E-Commerce Platform - Supabase PostgreSQL Schema
-# Food, Spices & Organic Products | Multi-Platform Social Commerce Ready
-# ==============================================================================
+-- ==============================================================================
+-- Tamarind E-Commerce Platform - Supabase PostgreSQL Schema
+-- Food, Spices & Organic Products | Multi-Platform Social Commerce Ready
+-- ==============================================================================
 
 -- Enable UUID extension
 create extension if not exists "uuid-ossp";
@@ -161,13 +161,23 @@ alter table public.utm_events enable row level security;
 alter table public.social_links enable row level security;
 
 -- Public Read Policies for Storefront & Feeds
+drop policy if exists "Public can read categories" on public.categories;
 create policy "Public can read categories" on public.categories for select using (true);
+
+drop policy if exists "Public can read available products" on public.products;
 create policy "Public can read available products" on public.products for select using (is_available = true);
+
+drop policy if exists "Public can read product variants" on public.product_variants;
 create policy "Public can read product variants" on public.product_variants for select using (true);
+
+drop policy if exists "Public can read active social links" on public.social_links;
 create policy "Public can read active social links" on public.social_links for select using (is_active = true);
 
 -- Authenticated users can read their own orders (backend uses service_role for checkout & webhooks)
+drop policy if exists "Users can view own orders" on public.orders;
 create policy "Users can view own orders" on public.orders for select using (auth.uid() = user_id);
+
+drop policy if exists "Users can view own order items" on public.order_items;
 create policy "Users can view own order items" on public.order_items for select using (
   exists (
     select 1 from public.orders o where o.id = order_items.order_id and o.user_id = auth.uid()

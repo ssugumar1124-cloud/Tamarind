@@ -1,16 +1,16 @@
 import { ArrowRight, Instagram, Leaf, ShieldCheck, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import type { ProductVariant } from '../types';
 
-export function Hero() {
+export function Hero({ variants = [] }: { variants?: ProductVariant[] }) {
+  const priceLine =
+    variants.length > 0
+      ? variants.map((v) => `${v.label} (₹${v.price_inr})`).join(' • ')
+      : '250g (₹169) • 500g (₹299) • 1kg (₹549)';
   return (
     <section className="relative overflow-hidden border-b border-sand bg-gradient-to-br from-cream via-sand/40 to-cream">
       <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-20">
         <div className="lg:col-span-7 space-y-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-turmeric/35 bg-white/80 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-tamarind">
-            <Sparkles className="h-3.5 w-3.5 text-turmeric" />
-            Direct from Dharmapuri Farms • 250g | 500g | 1kg
-          </div>
-
           <h1 className="font-display text-4xl font-bold tracking-tight text-tamarind sm:text-5xl lg:text-6xl leading-[1.08]">
             Pure Sun-Cured{' '}
             <span className="text-terracotta italic">Seedless Tamarind</span>
@@ -59,8 +59,8 @@ export function Hero() {
           <div className="relative mx-auto max-w-md">
             <div className="overflow-hidden rounded-3xl border border-sand bg-white p-2.5 shadow-xl">
               <img
-                src="https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=900&q=80"
-                alt="Sun-Dried Organic Seedless Tamarind"
+                src="/images/tamarind/tamarind-pack-gold.jpg"
+                alt="Sindhuja Fin Seedless Tamarind Stand-Up Pouch"
                 className="aspect-[4/5] w-full rounded-2xl object-cover"
               />
             </div>
@@ -70,9 +70,9 @@ export function Hero() {
                 Fresh Harvest • IG Viral
               </p>
               <p className="font-display text-base font-bold text-tamarind">
-                Seedless Organic Tamarind
+                Sindhuja Fin Tamarind
               </p>
-              <p className="text-xs text-tamarind/70">250g (₹169) • 500g (₹299) • 1kg (₹549)</p>
+              <p className="text-xs text-tamarind/70">{priceLine}</p>
             </div>
           </div>
         </div>

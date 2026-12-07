@@ -15,11 +15,18 @@ export function ProductDetailPage() {
 
   const [product, setProduct] = useState<Product | null>(null);
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
+  const [activeImage, setActiveImage] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [qty, setQty] = useState(1);
   const [copiedShare, setCopiedShare] = useState(false);
 
   const requestedVariantSku = searchParams.get('variant');
+
+  const packImageForSku = (sku?: string, fallback?: string) => {
+    if (sku === 'TAM-250G') return '/images/tamarind/tamarind-label-green.jpg';
+    if (sku === 'TAM-1KG') return '/images/tamarind/tamarind-art-terracotta.jpg';
+    return fallback || '/images/tamarind/tamarind-pack-gold.jpg';
+  };
 
   useEffect(() => {
     const targetSlug = slug || 'organic-seedless-tamarind';
@@ -35,6 +42,7 @@ export function ProductDetailPage() {
           variants[0] ||
           null;
         setSelectedVariant(matched);
+        setActiveImage(packImageForSku(matched?.sku, res.product.image_url));
 
         trackCommerceEvent('ViewContent', {
           valueInr: matched ? matched.price_inr : res.product.price_inr,
@@ -54,6 +62,7 @@ export function ProductDetailPage() {
 
   const handleSelectVariant = (v: ProductVariant) => {
     setSelectedVariant(v);
+    setActiveImage(packImageForSku(v.sku, product?.image_url));
     const next = new URLSearchParams(searchParams);
     next.set('variant', v.sku);
     setSearchParams(next, { replace: true });
@@ -92,14 +101,38 @@ export function ProductDetailPage() {
           </div>
         ) : (
           <div className="grid gap-10 lg:grid-cols-12">
-            <div className="lg:col-span-6">
+            <div className="lg:col-span-6 space-y-3">
               <div className="overflow-hidden rounded-3xl border border-sand bg-white p-2 shadow-sm">
                 <img
-                  src={product.image_url}
+                  src={activeImage || product.image_url}
                   alt={product.name}
                   className="aspect-square w-full rounded-2xl object-cover"
                 />
               </div>
+
+              {product.gallery_urls?.length > 0 && (
+                <div className="grid grid-cols-6 gap-2">
+                  {product.gallery_urls.map((imgUrl) => {
+                    const isSelected = (activeImage || product.image_url) === imgUrl;
+                    return (
+                      <button
+                        key={imgUrl}
+                        type="button"
+                        onClick={() => setActiveImage(imgUrl)}
+                        className={`overflow-hidden rounded-xl border-2 bg-white transition cursor-pointer ${
+                          isSelected ? 'border-terracotta shadow-sm' : 'border-sand opacity-80 hover:opacity-100'
+                        }`}
+                      >
+                        <img
+                          src={imgUrl}
+                          alt="Sindhuja Fin Tamarind pack view"
+                          className="aspect-square w-full object-cover"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <div className="lg:col-span-6 space-y-6">

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { trackCommerceEvent } from '../lib/analytics';
+import { api } from '../lib/api';
 import type { CartItem, Product, ProductVariant } from '../types';
 
 interface CartContextValue {
@@ -52,6 +53,28 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     localStorage.setItem(CART_KEY, JSON.stringify(items));
   }, [items]);
+
+  // Keep cached cart prices & stock synced with live Supabase catalog when tab is focused
+  useEffect(() => {
+    const syncCartPrices = () => {
+      api
+        .getProducts()
+        .then((res) => {
+          const liveProduct = res.products[0];
+          if (!liveProduct) return;
+          setItems((prev) =>
+            prev.map((ci) => {
+              const liveVar = liveProduct.variants?.find((v) => v.sku === ci.variant.sku);
+              return liveVar ? { ...ci, product: liveProduct, variant: liveVar } : ci;
+            }),
+          );
+        })
+        .catch(() => {});
+    };
+    syncCartPrices();
+    window.addEventListener('focus', syncCartPrices);
+    return () => window.removeEventListener('focus', syncCartPrices);
+  }, []);
 
   const addItem = (product: Product, variant?: ProductVariant, quantity = 1) => {
     const chosen = resolveVariant(product, variant);

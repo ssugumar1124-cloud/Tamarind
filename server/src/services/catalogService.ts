@@ -30,8 +30,16 @@ export interface ProductFilter {
   query?: string;
 }
 
+const WEIGHT_ORDER: Record<string, number> = {
+  '250g': 1,
+  '500g': 2,
+  '1kg': 3,
+};
+
 function normalizeProduct(raw: Record<string, unknown>, variants: ProductVariantRecord[]): ProductRecord {
-  const sortedVariants = [...variants].sort((a, b) => a.price_inr - b.price_inr);
+  const sortedVariants = [...variants].sort(
+    (a, b) => (WEIGHT_ORDER[a.label.toLowerCase()] ?? 99) - (WEIGHT_ORDER[b.label.toLowerCase()] ?? 99),
+  );
   return {
     ...(raw as unknown as ProductRecord),
     price_inr: Number(raw.price_inr),

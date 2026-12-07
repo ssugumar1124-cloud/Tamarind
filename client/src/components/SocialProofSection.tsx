@@ -10,16 +10,19 @@ export function SocialProofSection({ product }: { product: Product }) {
     {
       label: '250g Starter Pack',
       caption: 'Perfect for Everyday Rasam & Sambar',
+      image: '/images/tamarind/tamarind-art-terracotta.jpg',
       variant: product.variants?.[0],
     },
     {
       label: '500g Most Popular',
       caption: 'Hand-Deseeded Dharmapuri Harvest',
+      image: '/images/tamarind/tamarind-pack-gold.jpg',
       variant: product.variants?.[1],
     },
     {
       label: '1kg Family Value',
       caption: 'Stock Up for Puliyodarai & Chutneys',
+      image: '/images/tamarind/tamarind-art-maroon.jpg',
       variant: product.variants?.[2],
     },
   ];
@@ -55,7 +58,7 @@ export function SocialProofSection({ product }: { product: Product }) {
               className="group relative overflow-hidden rounded-2xl border border-sand bg-cream aspect-[4/5]"
             >
               <img
-                src={product.image_url}
+                src={card.image}
                 alt={`${product.name} ${card.label}`}
                 className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
               />

@@ -39,19 +39,24 @@ function expandFeedEntries(products: Awaited<ReturnType<typeof listProducts>>['d
             },
           ];
 
-    return variants.map((v) => ({
-      sku: v.sku,
-      item_group_id: p.slug,
-      title: `${p.name} (${v.label})`,
-      description: `${v.pack_subtitle}. ${p.description}`,
-      stock_qty: v.stock_qty,
-      price_inr: v.price_inr,
-      compare_at_price_inr: v.compare_at_price_inr,
-      slug: p.slug,
-      variant_sku: v.sku,
-      image_url: p.image_url,
-      google_product_category: p.google_product_category,
-    }));
+    return variants.map((v) => {
+      const absImage = p.image_url.startsWith('http')
+        ? p.image_url
+        : `${env.STORE_URL.replace(/\/+$/, '')}${p.image_url}`;
+      return {
+        sku: v.sku,
+        item_group_id: p.slug,
+        title: `${p.name} (${v.label})`,
+        description: `${v.pack_subtitle}. ${p.description}`,
+        stock_qty: v.stock_qty,
+        price_inr: v.price_inr,
+        compare_at_price_inr: v.compare_at_price_inr,
+        slug: p.slug,
+        variant_sku: v.sku,
+        image_url: absImage,
+        google_product_category: p.google_product_category,
+      };
+    });
   });
 }
 

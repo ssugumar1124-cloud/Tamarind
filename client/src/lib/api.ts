@@ -1,14 +1,15 @@
-import type { Category, IntegrationStatus, Product, SocialLinkItem, UtmAttribution } from '../types';
+import type { Category, Product, SocialLinkItem, UtmAttribution } from '../types';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const { headers, ...rest } = init ?? {};
   const res = await fetch(`${API_BASE}${path}`, {
+    ...rest,
     headers: {
       'Content-Type': 'application/json',
-      ...(init?.headers ?? {}),
+      ...(headers ?? {}),
     },
-    ...init,
   });
 
   if (!res.ok) {
@@ -43,22 +44,6 @@ export const api = {
       reel_products: Product[];
     }>('/social/links'),
 
-  getIntegrationStatus: () => request<IntegrationStatus>('/social/status'),
-
-  getUtmSummary: () =>
-    request<{
-      source: string;
-      total_events: number;
-      channels: Record<string, number>;
-      recent: Array<{
-        utm_source: string | null;
-        utm_medium: string | null;
-        utm_campaign: string | null;
-        landing_path: string;
-        created_at: string;
-      }>;
-    }>('/tracking/utm/summary'),
-
   trackUtm: (payload: {
     session_id: string;
     utm_source: string | null;
@@ -86,6 +71,7 @@ export const api = {
     shipping_address: {
       line1: string;
       line2?: string;
+      alternate_phone?: string;
       city: string;
       state: string;
       postal_code: string;
@@ -122,4 +108,19 @@ export const api = {
       order_status: string;
       mode: string;
     }>('/orders/verify-payment', { method: 'POST', body: JSON.stringify(payload) }),
+
+  lookupPincode: (pin: string) =>
+    request<{
+      found: boolean;
+      pincode: string;
+      state: string;
+      district: string;
+      places: Array<{
+        name: string;
+        block: string;
+        branchType: string;
+        district: string;
+        state: string;
+      }>;
+    }>(`/pincode/${encodeURIComponent(pin)}`),
 };

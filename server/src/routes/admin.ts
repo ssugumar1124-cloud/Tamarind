@@ -1,0 +1,274 @@
+import { Router, type NextFunction, type Request, type Response } from 'express';
+import { z } from 'zod';
+import { env } from '../config/env.js';
+import { isSupabaseConfigured, supabaseAdmin } from '../config/supabase.js';
+import { FALLBACK_PRODUCTS, FALLBACK_SOCIAL_LINKS } from '../data/fallbackCatalog.js';
+import { listProducts } from '../services/catalogService.js';
+
+export const adminRouter = Router();
+
+function requireAdminKey(req: Request, res: Response, next: NextFunction) {
+  const provided = req.header('x-admin-key') || '';
+  if (provided !== env.ADMIN_ACCESS_KEY) {
+    res.status(401).json({ error: 'Invalid admin passcode' });
+    return;
+  }
+  next();
+}
+
+adminRouter.post('/login', (req, res) => {
+  const passcode = typeof req.body?.passcode === 'string' ? req.body.passcode : '';
+  if (passcode !== env.ADMIN_ACCESS_KEY) {
+    res.status(401).json({ authenticated: false, error: 'Incorrect admin passcode' });
+    return;
+  }
+  res.json({ authenticated: true });
+});
+
+adminRouter.use(requireAdminKey);
+
+adminRouter.get('/overview', async (req, res, next) => {
+  try {
+    const baseUrl = `${req.protocol}://${req.get('host')}`;
+    const { data: products, source: catalogSource } = await listProducts();
+
+    let orders: Array<Record<string, unknown>> = [];
+    let utmEvents: Array<Record<string, unknown>> = [];
+    let socialLinks: Array<Record<string, unknown>> = FALLBACK_SOCIAL_LINKS as unknown as Array<
+      Record<string, unknown>
+    >;
+
+    if (supabaseAdmin) {
+      const [ordersRes, utmRes, linksRes] = await Promise.all([
+        supabaseAdmin
+          .from('orders')
+          .select('*, order_items(*)')
+          .order('created_at', { ascending: false })
+          .limit(100),
+        supabaseAdmin
+          .from('utm_events')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(100),
+        supabaseAdmin
+          .from('social_links')
+          .select('*')
+          .order('sort_order', { ascending: true }),
+      ]);
+
+      if (!ordersRes.error && ordersRes.data) orders = ordersRes.data;
+      if (!utmRes.error && utmRes.data) utmEvents = utmRes.data;
+      if (!linksRes.error && linksRes.data && linksRes.data.length > 0) socialLinks = linksRes.data;
+    }
+
+    const paidOrders = orders.filter((o) => o.payment_status === 'paid');
+    const totalRevenueInr = paidOrders.reduce((sum, o) => sum + Number(o.total_inr ?? 0), 0);
+
+    const channelVisits: Record<string, number> = {};
+    for (const ev of utmEvents) {
+      const key = String(ev.utm_source || 'direct');
+      channelVisits[key] = (channelVisits[key] ?? 0) + 1;
+    }
+
+    const channelRevenue: Record<string, number> = {};
+    for (const o of paidOrders) {
+      const key = String(o.utm_source || 'direct');
+      channelRevenue[key] = (channelRevenue[key] ?? 0) + Number(o.total_inr ?? 0);
+    }
+
+    const mainProduct = products[0] ?? FALLBACK_PRODUCTS[0];
+    const totalStockUnits = (mainProduct.variants ?? []).reduce((s, v) => s + v.stock_qty, 0);
+
+    res.json({
+      source: isSupabaseConfigured ? 'supabase' : catalogSource,
+      metrics: {
+        total_revenue_inr: Number(totalRevenueInr.toFixed(2)),
+        total_orders: orders.length,
+        paid_orders: paidOrders.length,
+        pending_orders: orders.filter((o) => o.payment_status === 'pending').length,
+        total_utm_visits: utmEvents.length,
+        total_stock_units: totalStockUnits,
+      },
+      channel_visits: channelVisits,
+      channel_revenue: channelRevenue,
+      orders,
+      product: mainProduct,
+      utm_events: utmEvents,
+      social_links: socialLinks,
+      integrations: {
+        supabase_connected: isSupabaseConfigured,
+        cod_enabled: false,
+        razorpay_configured: Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET),
+        stripe_configured: Boolean(env.STRIPE_SECRET_KEY),
+        meta_pixel_configured: Boolean(env.META_PIXEL_ID),
+        meta_capi_configured: Boolean(env.META_PIXEL_ID && env.META_CONVERSIONS_API_TOKEN),
+        instagram_handle: env.INSTAGRAM_HANDLE,
+        whatsapp_number: env.WHATSAPP_BUSINESS_NUMBER,
+        feeds: {
+          meta_catalog_csv: `${baseUrl}/api/feeds/meta-catalog.csv`,
+          google_merchant_xml: `${baseUrl}/api/feeds/google-merchant.xml`,
+        },
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const orderStatusSchema = z.object({
+  order_status: z.enum(['created', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled']),
+});
+
+adminRouter.patch('/orders/:orderNumber/status', async (req, res, next) => {
+  try {
+    const parsed = orderStatusSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid order_status value' });
+      return;
+    }
+
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured' });
+      return;
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from('orders')
+      .update({ order_status: parsed.data.order_status })
+      .eq('order_number', req.params.orderNumber)
+      .select('order_number, order_status')
+      .single();
+
+    if (error || !data) {
+      res.status(404).json({ error: error?.message || 'Order not found' });
+      return;
+    }
+
+    res.json({ updated: true, order: data });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const paymentStatusSchema = z.object({
+  payment_status: z.enum(['pending', 'paid', 'failed', 'refunded']),
+});
+
+adminRouter.patch('/orders/:orderNumber/payment-status', async (req, res, next) => {
+  try {
+    const parsed = paymentStatusSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid payment_status value' });
+      return;
+    }
+
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured' });
+      return;
+    }
+
+    const updateFields: Record<string, string> = {
+      payment_status: parsed.data.payment_status,
+    };
+    if (parsed.data.payment_status === 'paid') {
+      updateFields.order_status = 'confirmed';
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from('orders')
+      .update(updateFields)
+      .eq('order_number', req.params.orderNumber)
+      .select('order_number, payment_status, order_status')
+      .single();
+
+    if (error || !data) {
+      res.status(404).json({ error: error?.message || 'Order not found' });
+      return;
+    }
+
+    res.json({ updated: true, order: data });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const variantUpdateSchema = z.object({
+  price_inr: z.coerce.number().positive('Selling price must be greater than 0'),
+  compare_at_price_inr: z.preprocess(
+    (val) => (val === '' || val === null || val === undefined || Number(val) <= 0 ? null : Number(val)),
+    z.number().positive('MRP must be greater than 0').nullable(),
+  ),
+  stock_qty: z.coerce.number().int('Stock must be a whole number').min(0, 'Stock cannot be negative'),
+});
+
+adminRouter.patch('/variants/:sku', async (req, res, next) => {
+  try {
+    const parsed = variantUpdateSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const reasons = parsed.error.issues.map((i) => i.message).join(' • ');
+      res.status(400).json({ error: reasons || 'Invalid variant payload', details: parsed.error.flatten() });
+      return;
+    }
+
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured' });
+      return;
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from('product_variants')
+      .update({
+        price_inr: parsed.data.price_inr,
+        compare_at_price_inr: parsed.data.compare_at_price_inr ?? null,
+        stock_qty: parsed.data.stock_qty,
+      })
+      .eq('sku', req.params.sku)
+      .select('*')
+      .single();
+
+    if (error || !data) {
+      res.status(404).json({ error: error?.message || 'Variant not found' });
+      return;
+    }
+
+    // Keep default product price in sync when TAM-500G changes
+    if (req.params.sku === 'TAM-500G') {
+      await supabaseAdmin
+        .from('products')
+        .update({
+          price_inr: parsed.data.price_inr,
+          compare_at_price_inr: parsed.data.compare_at_price_inr ?? null,
+        })
+        .eq('slug', 'organic-seedless-tamarind');
+    }
+
+    res.json({ updated: true, variant: data });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRouter.patch('/social-links/:id', async (req, res, next) => {
+  try {
+    const isActive = Boolean(req.body?.is_active);
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured' });
+      return;
+    }
+    const { data, error } = await supabaseAdmin
+      .from('social_links')
+      .update({ is_active: isActive })
+      .eq('id', req.params.id)
+      .select('*')
+      .single();
+
+    if (error || !data) {
+      res.status(404).json({ error: error?.message || 'Social link not found' });
+      return;
+    }
+
+    res.json({ updated: true, social_link: data });
+  } catch (err) {
+    next(err);
+  }
+});

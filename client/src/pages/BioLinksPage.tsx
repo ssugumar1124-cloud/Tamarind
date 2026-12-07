@@ -18,15 +18,28 @@ export function BioLinksPage() {
   const [handle, setHandle] = useState(BRAND_CONFIG.instagramHandle);
 
   useEffect(() => {
-    api
-      .getSocialLinks()
-      .then((res) => {
-        setLinks(res.links);
-        setTamarindProduct(res.reel_products[0] ?? null);
-        setHandle(res.instagram_handle);
-      })
-      .catch(() => {});
+    const fetchBio = () => {
+      api
+        .getSocialLinks()
+        .then((res) => {
+          setLinks(res.links);
+          setTamarindProduct(res.reel_products[0] ?? null);
+          setHandle(res.instagram_handle);
+        })
+        .catch(() => {});
+    };
+    fetchBio();
+    window.addEventListener('focus', fetchBio);
+    return () => window.removeEventListener('focus', fetchBio);
   }, []);
+
+  const formatLinkTitle = (title: string, targetUrl: string) => {
+    const matchedVariant = tamarindProduct?.variants.find((v) =>
+      targetUrl.includes(`variant=${v.sku}`),
+    );
+    if (!matchedVariant) return title;
+    return title.replace(/\(₹[\d.]+\)/, `(₹${matchedVariant.price_inr})`);
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-tamarind via-tamarind to-[#24120C] px-4 py-10 text-cream">
@@ -108,7 +121,9 @@ export function BioLinksPage() {
                 <span className="inline-block rounded-full bg-turmeric/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-turmeric">
                   {item.badge}
                 </span>
-                <p className="truncate text-sm font-bold text-cream mt-0.5">{item.title}</p>
+                <p className="truncate text-sm font-bold text-cream mt-0.5">
+                  {formatLinkTitle(item.title, item.target_url)}
+                </p>
                 <p className="truncate text-xs text-cream/70">{item.subtitle}</p>
               </div>
               <ArrowUpRight className="h-4 w-4 shrink-0 text-turmeric" />

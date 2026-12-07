@@ -3,8 +3,10 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { isSupabaseConfigured } from './config/supabase.js';
+import { adminRouter } from './routes/admin.js';
 import { feedsRouter } from './routes/feeds.js';
 import { ordersRouter } from './routes/orders.js';
+import { pincodeRouter } from './routes/pincode.js';
 import { productsRouter } from './routes/products.js';
 import { socialRouter } from './routes/social.js';
 import { trackingRouter } from './routes/tracking.js';
@@ -33,7 +35,14 @@ app.use(
     credentials: true,
   }),
 );
-app.use(express.json({ limit: '1mb' }));
+app.use(
+  express.json({
+    limit: '1mb',
+    verify: (req, _res, buf) => {
+      (req as Request & { rawBody?: Buffer }).rawBody = buf;
+    },
+  }),
+);
 
 app.get('/api/health', (_req, res) => {
   res.json({
@@ -49,7 +58,9 @@ app.use('/api', productsRouter);
 app.use('/api/feeds', feedsRouter);
 app.use('/api/tracking', trackingRouter);
 app.use('/api/orders', ordersRouter);
+app.use('/api/pincode', pincodeRouter);
 app.use('/api/social', socialRouter);
+app.use('/api/admin', adminRouter);
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   console.error('[API Error]', err);

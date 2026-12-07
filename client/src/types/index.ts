@@ -66,28 +66,3 @@ export interface UtmAttribution {
   landing_path: string;
   captured_at: string;
 }
-
-export interface IntegrationStatus {
-  brand: string;
-  database: {
-    provider: string;
-    connected: boolean;
-    mode: 'live' | 'fallback_catalog';
-  };
-  payments: {
-    cod_enabled: boolean;
-    razorpay_configured: boolean;
-    stripe_configured: boolean;
-  };
-  channels: {
-    instagram_handle: string;
-    whatsapp_number: string;
-    meta_pixel_configured: boolean;
-    meta_capi_configured: boolean;
-  };
-  feeds: {
-    meta_catalog_csv: string;
-    meta_catalog_json: string;
-    google_merchant_xml: string;
-  };
-}

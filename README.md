@@ -4,11 +4,12 @@ A production-ready full-stack e-commerce platform for **Tamarind Organics** (Foo
 
 ## Architecture Overview
 
-- **`client/`**: React + TypeScript + Tailwind CSS storefront
-  - `/` — Editorial organic storefront with category filters, live search, and Shoppable Reels showcase
-  - `/product/:slug` — Product detail page with origin, ingredients, certifications, WhatsApp ask button, and Instagram Story UTM link copier
+- **`client/`**: Pure customer-facing React + Vite + Tailwind CSS storefront (`http://localhost:5173`)
+  - `/` — Editorial Tamarind storefront (`250g`, `500g`, `1kg`) & Shoppable Reels showcase
+  - `/product/:slug` — Product detail page with `250g | 500g | 1kg` weight selector, WhatsApp inquiry, and Instagram Story UTM link copier
   - `/links` — Mobile-first **Instagram / YouTube / TikTok Link-in-Bio Shop** with 1-tap add-to-bag
-  - `/integrations` — **Multi-Platform Command Center** showing Supabase status, live Meta/Google feed URLs, UTM link generator, and recent attribution traffic
+- **`admin/`**: Standalone Admin Control System (`http://localhost:5174`)
+  - Passcode-locked dashboard for Orders, `250g / 500g / 1kg` pricing & stock, Instagram/YouTube/WhatsApp UTM analytics, Bio link toggles, and Meta/Google feed URLs
 - **`server/`**: Node.js + Express + TypeScript REST API
   - `GET /api/products`, `GET /api/products/:slug`, `GET /api/categories`
   - `GET /api/feeds/meta-catalog.csv` & `.json` — Instagram Shopping & Facebook Commerce Manager product feed
@@ -36,9 +37,9 @@ A production-ready full-stack e-commerce platform for **Tamarind Organics** (Foo
    ```bash
    npm run dev
    ```
-   - Frontend: `http://localhost:5173`
+   - Storefront: `http://localhost:5173`
    - Link-in-Bio Shop: `http://localhost:5173/links`
-   - Multi-Platform Hub: `http://localhost:5173/integrations`
+   - Standalone Admin System: `http://localhost:5174`
    - Backend API: `http://localhost:5000/api/health`
 
 ## Free ₹0 Live Deployment Guide (Vercel + Render + Supabase)
@@ -62,7 +63,7 @@ You can deploy the entire store and get a free HTTPS URL (e.g. `https://sindhuja
    - Add Vercel Environment Variables:
      - `VITE_API_BASE_URL=https://sindhuja-tamarind-api.onrender.com/api`
      - `VITE_BRAND_NAME=Sindhuja Tamarind` (or your preferred brand name)
-     - `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_INSTAGRAM_HANDLE`, `VITE_WHATSAPP_NUMBER`
+     - `VITE_INSTAGRAM_HANDLE`, `VITE_WHATSAPP_NUMBER` (Supabase keys stay safely on Render `server/.env` only!)
 
 ## Connecting Instagram, Facebook & Google
 

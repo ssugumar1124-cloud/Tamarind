@@ -36,19 +36,75 @@ interface InMemoryOrder {
   created_at: string;
 }
 
-const inMemoryOrders = new Map<string, InMemoryOrder>();
+const inMemoryOrders = new Map<string, InMemoryOrder>([
+  [
+    'TAM-20261207-DEMO1',
+    {
+      order_number: 'TAM-20261207-DEMO1',
+      customer_name: 'Priya Dharshini',
+      customer_email: 'priya.demo@example.com',
+      customer_phone: '+91 98401 11223',
+      shipping_address: {
+        line1: '14 Gandhi Nagar',
+        city: 'Madurai',
+        state: 'Tamil Nadu',
+        postal_code: '625020',
+        country: 'India',
+      },
+      items: [
+        {
+          product_id: '11111111-1111-4111-8111-111111111101',
+          product_name: 'Sun-Dried Organic Seedless Tamarind',
+          variant_label: '500g',
+          sku: 'TAM-500G',
+          quantity: 1,
+          unit_price_inr: 299,
+          line_total_inr: 299,
+        },
+        {
+          product_id: '11111111-1111-4111-8111-111111111101',
+          product_name: 'Sun-Dried Organic Seedless Tamarind',
+          variant_label: '1kg',
+          sku: 'TAM-1KG',
+          quantity: 1,
+          unit_price_inr: 549,
+          line_total_inr: 549,
+        },
+      ],
+      subtotal_inr: 848,
+      shipping_inr: 0,
+      total_inr: 848,
+      payment_provider: 'razorpay',
+      payment_status: 'paid',
+      payment_order_id: 'order_demo_rzp_001',
+      payment_id: 'pay_demo_rzp_001',
+      order_status: 'confirmed',
+      utm_source: 'instagram',
+      utm_medium: 'reels',
+      utm_campaign: 'tamarind_harvest_reel',
+      created_at: new Date().toISOString(),
+    },
+  ],
+]);
 
 const checkoutSchema = z.object({
-  customer_name: z.string().min(2).max(120),
-  customer_email: z.string().email(),
-  customer_phone: z.string().min(8).max(20),
+  customer_name: z.string().trim().min(2, 'Full name must be at least 2 characters').max(120),
+  customer_email: z.string().trim().email('Please enter a valid email address'),
+  customer_phone: z.string().trim().min(8, 'Phone number must be at least 8 digits').max(30),
   shipping_address: z.object({
-    line1: z.string().min(4),
-    line2: z.string().optional().default(''),
-    city: z.string().min(2),
-    state: z.string().min(2),
-    postal_code: z.string().min(4).max(12),
-    country: z.string().default('India'),
+    line1: z.string().trim().min(3, 'Delivery address must be at least 3 characters'),
+    line2: z.string().trim().optional().default(''),
+    alternate_phone: z
+      .string()
+      .trim()
+      .max(30)
+      .refine((v) => v === '' || v.length >= 8, 'Alternative phone must be at least 8 digits')
+      .optional()
+      .default(''),
+    city: z.string().trim().min(2, 'Please select or enter a city'),
+    state: z.string().trim().min(2, 'Please select a state'),
+    postal_code: z.string().trim().min(4, 'PIN code must be at least 4 characters').max(12),
+    country: z.string().trim().default('India'),
   }),
   items: z
     .array(
@@ -58,7 +114,7 @@ const checkoutSchema = z.object({
         quantity: z.number().int().min(1).max(25),
       }),
     )
-    .min(1),
+    .min(1, 'Cart cannot be empty'),
   // Online payments ONLY (COD intentionally disabled for now)
   payment_provider: z.enum(['razorpay', 'stripe']),
   utm: z
@@ -81,7 +137,11 @@ ordersRouter.post('/checkout', async (req, res, next) => {
   try {
     const parsed = checkoutSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({ error: 'Invalid checkout data', details: parsed.error.flatten() });
+      const reasons = parsed.error.issues.map((i) => i.message).join(' • ');
+      res.status(400).json({
+        error: reasons || 'Invalid checkout data',
+        details: parsed.error.flatten(),
+      });
       return;
     }
 
@@ -231,6 +291,10 @@ ordersRouter.post('/checkout', async (req, res, next) => {
         .select('id')
         .single();
 
+      if (orderErr) {
+        console.error('[Supabase Order Insert Error]', orderErr);
+      }
+
       if (!orderErr && insertedOrder) {
         await supabaseAdmin.from('order_items').insert(
           lineItems.map((li) => ({
@@ -324,6 +388,80 @@ ordersRouter.post('/verify-payment', async (req, res, next) => {
       order_status: 'confirmed',
       mode: isSandboxOrder ? 'sandbox' : 'live',
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * Razorpay Server-to-Server Webhook (payment.captured / order.paid / payment.failed)
+ * Guarantees orders are confirmed even if the customer closes their browser right after paying.
+ */
+ordersRouter.post('/razorpay-webhook', async (req, res, next) => {
+  try {
+    const signature = req.header('x-razorpay-signature') || '';
+    if (!env.RAZORPAY_WEBHOOK_SECRET) {
+      res.status(503).json({ error: 'RAZORPAY_WEBHOOK_SECRET not configured' });
+      return;
+    }
+
+    const rawBody = (req as typeof req & { rawBody?: Buffer }).rawBody;
+    const payloadString = rawBody ? rawBody.toString('utf8') : JSON.stringify(req.body);
+    const expectedSig = crypto
+      .createHmac('sha256', env.RAZORPAY_WEBHOOK_SECRET)
+      .update(payloadString)
+      .digest('hex');
+
+    const sigBuf = Buffer.from(signature);
+    const expBuf = Buffer.from(expectedSig);
+    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+      res.status(400).json({ error: 'Invalid webhook signature' });
+      return;
+    }
+
+    const eventName = String(req.body?.event || '');
+    const paymentEntity = req.body?.payload?.payment?.entity as
+      | { id?: string; order_id?: string; notes?: { order_number?: string } }
+      | undefined;
+    const orderEntity = req.body?.payload?.order?.entity as
+      | { id?: string; receipt?: string }
+      | undefined;
+
+    const razorpayOrderId = paymentEntity?.order_id || orderEntity?.id || '';
+    const razorpayPaymentId = paymentEntity?.id || '';
+
+    if (eventName === 'payment.captured' || eventName === 'order.paid') {
+      if (razorpayOrderId) {
+        for (const ord of inMemoryOrders.values()) {
+          if (ord.payment_order_id === razorpayOrderId) {
+            ord.payment_status = 'paid';
+            if (razorpayPaymentId) ord.payment_id = razorpayPaymentId;
+            ord.order_status = 'confirmed';
+          }
+        }
+
+        if (supabaseAdmin) {
+          await supabaseAdmin
+            .from('orders')
+            .update({
+              payment_status: 'paid',
+              ...(razorpayPaymentId ? { payment_id: razorpayPaymentId } : {}),
+              order_status: 'confirmed',
+            })
+            .eq('payment_order_id', razorpayOrderId);
+        }
+      }
+    } else if (eventName === 'payment.failed' && razorpayOrderId) {
+      if (supabaseAdmin) {
+        await supabaseAdmin
+          .from('orders')
+          .update({ payment_status: 'failed' })
+          .eq('payment_order_id', razorpayOrderId)
+          .eq('payment_status', 'pending');
+      }
+    }
+
+    res.json({ received: true, event: eventName });
   } catch (err) {
     next(err);
   }

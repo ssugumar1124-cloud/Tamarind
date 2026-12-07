@@ -17,7 +17,38 @@ interface UtmRecord {
   created_at: string;
 }
 
-const recentUtmBuffer: UtmRecord[] = [];
+const recentUtmBuffer: UtmRecord[] = [
+  {
+    session_id: 'demo_sess_ig_01',
+    utm_source: 'instagram',
+    utm_medium: 'reels',
+    utm_campaign: 'tamarind_harvest_reel',
+    utm_content: '500g_pack',
+    landing_path: '/links',
+    referrer: 'https://www.instagram.com/',
+    created_at: new Date(Date.now() - 1000 * 60 * 18).toISOString(),
+  },
+  {
+    session_id: 'demo_sess_yt_01',
+    utm_source: 'youtube',
+    utm_medium: 'shorts',
+    utm_campaign: 'sambar_recipe_short',
+    utm_content: '1kg_pack',
+    landing_path: '/product/organic-seedless-tamarind',
+    referrer: 'https://www.youtube.com/',
+    created_at: new Date(Date.now() - 1000 * 60 * 9).toISOString(),
+  },
+  {
+    session_id: 'demo_sess_wa_01',
+    utm_source: 'whatsapp',
+    utm_medium: 'broadcast',
+    utm_campaign: 'weekend_fresh_batch',
+    utm_content: '250g_pack',
+    landing_path: '/',
+    referrer: 'https://wa.me/',
+    created_at: new Date(Date.now() - 1000 * 60 * 4).toISOString(),
+  },
+];
 
 const utmSchema = z.object({
   session_id: z.string().min(1).max(120),

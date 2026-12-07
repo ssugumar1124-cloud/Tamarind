@@ -1,4 +1,4 @@
-import { Instagram, Link2, Search, Settings2, ShoppingBag, Sparkles } from 'lucide-react';
+import { Instagram, Link2, Search, ShoppingBag, Sparkles } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { BRAND_CONFIG } from '../config/brand';
 import { useCart } from '../context/CartContext';
@@ -48,15 +48,11 @@ export function Navbar({ searchQuery = '', onSearchChange }: NavbarProps) {
         {/* Nav links */}
         <nav className="hidden items-center gap-7 md:flex">
           <Link to="/" className={navLinkClass('/')}>
-            Shop Pantry
+            Shop Tamarind
           </Link>
           <Link to="/links" className={`${navLinkClass('/links')} inline-flex items-center gap-1.5`}>
             <Instagram className="h-4 w-4 text-terracotta" />
             Link-in-Bio Shop
-          </Link>
-          <Link to="/integrations" className={`${navLinkClass('/integrations')} inline-flex items-center gap-1.5`}>
-            <Settings2 className="h-4 w-4 text-cardamom" />
-            Platform Hub
           </Link>
         </nav>
 

@@ -48,11 +48,15 @@ export function Footer() {
         </div>
 
         <div className="space-y-2.5 text-sm">
-          <p className="font-semibold text-turmeric">Storefront</p>
+          <p className="font-semibold text-turmeric">Policies &amp; Support</p>
           <ul className="space-y-2 text-cream/75">
-            <li><Link to="/" className="hover:text-cream">Shop All Products</Link></li>
+            <li><Link to="/" className="hover:text-cream">Shop Tamarind (250g–1kg)</Link></li>
             <li><Link to="/links" className="hover:text-cream">Instagram Link-in-Bio</Link></li>
-            <li><Link to="/integrations" className="hover:text-cream">Multi-Platform Hub</Link></li>
+            <li><Link to="/privacy-policy" className="hover:text-cream">Privacy Policy</Link></li>
+            <li><Link to="/terms" className="hover:text-cream">Terms &amp; Conditions</Link></li>
+            <li><Link to="/shipping-policy" className="hover:text-cream">Shipping Policy</Link></li>
+            <li><Link to="/refund-policy" className="hover:text-cream">Refund &amp; Cancellation</Link></li>
+            <li><Link to="/contact" className="hover:text-cream">Contact Us</Link></li>
           </ul>
         </div>
 

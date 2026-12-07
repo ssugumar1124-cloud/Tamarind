@@ -11,7 +11,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: BRAND_NAME
-        value: Tamarind Organics
+        value: Sindhuja Fin Tamarind
       - key: STORE_URL
         sync: false
       - key: CLIENT_ORIGIN
@@ -26,6 +26,8 @@ services:
         sync: false
       - key: RAZORPAY_KEY_SECRET
         sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
       - key: STRIPE_SECRET_KEY
         sync: false
       - key: META_PIXEL_ID
@@ -36,3 +38,5 @@ services:
         value: "919876543210"
       - key: INSTAGRAM_HANDLE
         value: tamarind.organics
+      - key: ADMIN_ACCESS_KEY
+        sync: false

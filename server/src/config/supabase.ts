@@ -1,10 +1,14 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { env } from './env.js';
 
+const normalizedSupabaseUrl = env.SUPABASE_URL.trim()
+  .replace(/\/rest\/v1\/?$/i, '')
+  .replace(/\/+$/, '');
+
 const hasRealSupabaseUrl =
-  Boolean(env.SUPABASE_URL) &&
-  env.SUPABASE_URL.startsWith('https://') &&
-  !env.SUPABASE_URL.includes('your-project-id');
+  Boolean(normalizedSupabaseUrl) &&
+  normalizedSupabaseUrl.startsWith('https://') &&
+  !normalizedSupabaseUrl.includes('your-project-id');
 
 const hasServiceKey =
   Boolean(env.SUPABASE_SERVICE_ROLE_KEY) &&
@@ -13,7 +17,7 @@ const hasServiceKey =
 export const isSupabaseConfigured = hasRealSupabaseUrl && hasServiceKey;
 
 export const supabaseAdmin: SupabaseClient | null = isSupabaseConfigured
-  ? createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
+  ? createClient(normalizedSupabaseUrl, env.SUPABASE_SERVICE_ROLE_KEY, {
       auth: {
         autoRefreshToken: false,
         persistSession: false,

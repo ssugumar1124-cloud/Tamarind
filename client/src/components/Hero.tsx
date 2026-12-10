@@ -1,6 +1,7 @@
 import { ArrowRight, Instagram, Leaf, ShieldCheck, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { ProductVariant } from '../types';
+import { PuliKuttyMascot } from './PuliKuttyMascot';
 
 export function Hero({ variants = [] }: { variants?: ProductVariant[] }) {
   const priceLine =
@@ -56,23 +57,29 @@ export function Hero({ variants = [] }: { variants?: ProductVariant[] }) {
         </div>
 
         <div className="lg:col-span-5">
-          <div className="relative mx-auto max-w-md">
-            <div className="overflow-hidden rounded-3xl border border-sand bg-white p-2.5 shadow-xl">
-              <img
-                src="/images/tamarind/tamarind-pack-gold.jpg"
-                alt="Sindhuja Fin Seedless Tamarind Stand-Up Pouch"
-                className="aspect-[4/5] w-full rounded-2xl object-cover"
-              />
+          <div className="flex flex-col items-center gap-7 sm:flex-row sm:items-end sm:justify-center sm:gap-4">
+            <div className="relative w-full max-w-[300px] sm:max-w-[280px] shrink-0">
+              <div className="overflow-hidden rounded-3xl border border-sand bg-white p-2.5 shadow-xl">
+                <img
+                  src="/images/tamarind/tamarind-pack-gold.jpg"
+                  alt="Sindhuja Fin Seedless Tamarind Stand-Up Pouch"
+                  className="aspect-[4/5] w-full rounded-2xl object-cover"
+                />
+              </div>
+
+              <div className="absolute -bottom-5 left-2 right-2 sm:-left-4 sm:right-auto rounded-2xl border border-sand bg-white/95 p-3.5 shadow-lg backdrop-blur">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-cardamom">
+                  Fresh Harvest • IG Viral
+                </p>
+                <p className="font-display text-base font-bold text-tamarind">
+                  Sindhuja Fin Tamarind
+                </p>
+                <p className="text-xs text-tamarind/70">{priceLine}</p>
+              </div>
             </div>
 
-            <div className="absolute -bottom-5 -left-4 rounded-2xl border border-sand bg-white/95 p-4 shadow-lg backdrop-blur sm:-left-6">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-cardamom">
-                Fresh Harvest • IG Viral
-              </p>
-              <p className="font-display text-base font-bold text-tamarind">
-                Sindhuja Fin Tamarind
-              </p>
-              <p className="text-xs text-tamarind/70">{priceLine}</p>
+            <div className="pt-2 sm:pt-0 sm:pb-2 shrink-0">
+              <PuliKuttyMascot />
             </div>
           </div>
         </div>

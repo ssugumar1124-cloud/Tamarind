@@ -1,7 +1,6 @@
 import { ArrowRight, Instagram, Leaf, ShieldCheck, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { ProductVariant } from '../types';
-import { PuliKuttyMascot } from './PuliKuttyMascot';
 
 export function Hero({ variants = [] }: { variants?: ProductVariant[] }) {
   const priceLine =
@@ -57,8 +56,8 @@ export function Hero({ variants = [] }: { variants?: ProductVariant[] }) {
         </div>
 
         <div className="lg:col-span-5">
-          <div className="flex flex-col items-center gap-7 sm:flex-row sm:items-end sm:justify-center sm:gap-4">
-            <div className="relative w-full max-w-[300px] sm:max-w-[280px] shrink-0">
+          <div className="flex flex-col items-center justify-center">
+            <div className="relative w-full max-w-[320px] sm:max-w-[340px] shrink-0">
               <div className="overflow-hidden rounded-3xl border border-sand bg-white p-2.5 shadow-xl">
                 <img
                   src="/images/tamarind/tamarind-combo-packs.jpg"
@@ -76,10 +75,6 @@ export function Hero({ variants = [] }: { variants?: ProductVariant[] }) {
                 </p>
                 <p className="text-xs text-tamarind/70">{priceLine}</p>
               </div>
-            </div>
-
-            <div className="pt-2 sm:pt-0 sm:pb-2 shrink-0">
-              <PuliKuttyMascot />
             </div>
           </div>
         </div>

@@ -4,16 +4,41 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 interface PuliKuttyCanvasProps {
   reducedMotion: boolean;
+  isMoving: boolean;
+  moveDirection: -1 | 0 | 1;
+  tapTrigger: number;
   onError: () => void;
   onLoaded: () => void;
 }
 
 export default function PuliKuttyCanvas({
   reducedMotion,
+  isMoving,
+  moveDirection,
+  tapTrigger,
   onError,
   onLoaded,
 }: PuliKuttyCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const isMovingRef = useRef(isMoving);
+  const moveDirectionRef = useRef(moveDirection);
+  const tapStateRef = useRef({ lastTrigger: tapTrigger, spinRemaining: 0, jumpPos: 0, jumpVel: 0 });
+
+  useEffect(() => {
+    isMovingRef.current = isMoving;
+  }, [isMoving]);
+
+  useEffect(() => {
+    moveDirectionRef.current = moveDirection;
+  }, [moveDirection]);
+
+  useEffect(() => {
+    if (tapTrigger !== tapStateRef.current.lastTrigger) {
+      tapStateRef.current.lastTrigger = tapTrigger;
+      tapStateRef.current.spinRemaining = Math.PI * 2;
+      tapStateRef.current.jumpVel = 2.8;
+    }
+  }, [tapTrigger]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -64,9 +89,16 @@ export default function PuliKuttyCanvas({
     scene.add(fillLight);
 
     let mixer: THREE.AnimationMixer | null = null;
+    let action: THREE.AnimationAction | null = null;
     let rafId = 0;
     let isVisible = true;
     let disposed = false;
+    let elapsed = 0;
+    let walkPhase = 0;
+    let currentYaw = 0;
+    let currentY = 0.02;
+    let currentRoll = 0;
+    let currentScaleY = 1;
     const clock = new THREE.Clock();
 
     const loader = new GLTFLoader();
@@ -80,7 +112,7 @@ export default function PuliKuttyCanvas({
 
         if (gltf.animations.length > 0) {
           mixer = new THREE.AnimationMixer(model);
-          const action = mixer.clipAction(gltf.animations[0]);
+          action = mixer.clipAction(gltf.animations[0]);
           action.play();
           if (reducedMotion) {
             mixer.update(0.4);
@@ -96,7 +128,63 @@ export default function PuliKuttyCanvas({
             rafId = requestAnimationFrame(animate);
             if (!isVisible) return;
             const delta = Math.min(clock.getDelta(), 0.05);
+            elapsed += delta;
+
+            const moving = isMovingRef.current;
+            const dir = moveDirectionRef.current;
+            const tap = tapStateRef.current;
+
+            if (action) {
+              action.timeScale = moving ? 1.5 : 1.0;
+            }
             if (mixer) mixer.update(delta);
+
+            // Tap 3D jump & 360-degree spin physics
+            if (tap.jumpPos > 0 || tap.jumpVel > 0) {
+              tap.jumpPos += tap.jumpVel * delta;
+              tap.jumpVel -= 10.5 * delta;
+              if (tap.jumpPos <= 0) {
+                tap.jumpPos = 0;
+                tap.jumpVel = 0;
+              }
+            }
+            let spinDelta = 0;
+            if (tap.spinRemaining > 0.01) {
+              spinDelta = Math.min(tap.spinRemaining, delta * 11);
+              tap.spinRemaining -= spinDelta;
+            } else {
+              tap.spinRemaining = 0;
+            }
+
+            let targetY = 0.02;
+            let targetYaw = 0;
+            let targetRoll = 0;
+            let targetScaleY = 1;
+
+            if (moving) {
+              walkPhase += delta * 11;
+              targetY = 0.02 + Math.abs(Math.sin(walkPhase)) * 0.16;
+              targetYaw = dir * 0.55;
+              targetRoll = Math.sin(walkPhase) * 0.12;
+              targetScaleY = 1 + Math.sin(walkPhase * 2) * 0.045;
+            } else {
+              targetY = 0.02 + Math.sin(elapsed * 2.2) * 0.055;
+              targetYaw = Math.sin(elapsed * 0.95) * 0.24;
+              targetRoll = Math.sin(elapsed * 1.5) * 0.045;
+              targetScaleY = 1 + Math.sin(elapsed * 2.2) * 0.02;
+            }
+
+            const smooth = Math.min(1, delta * 9);
+            currentY += (targetY - currentY) * smooth;
+            currentYaw += (targetYaw - currentYaw) * smooth;
+            currentRoll += (targetRoll - currentRoll) * smooth;
+            currentScaleY += (targetScaleY - currentScaleY) * smooth;
+
+            model.position.y = currentY + tap.jumpPos;
+            model.rotation.y = currentYaw + (Math.PI * 2 - tap.spinRemaining);
+            model.rotation.z = currentRoll;
+            model.scale.set(1 + (1 - currentScaleY) * 0.5, currentScaleY, 1 + (1 - currentScaleY) * 0.5);
+
             renderer.render(scene, camera);
           };
           animate();

@@ -5,6 +5,46 @@ const PuliKuttyCanvas = React.lazy(() => import('./PuliKuttyCanvas'));
 
 const BUBBLE_DISMISSED_KEY = 'puli_kutty_bubble_dismissed';
 
+const TAMIL_MESSAGES = [
+  'விதை இல்லா புளி — சமையலுக்கு சூப்பர் சுவை!',
+  'தர்மபுரி ஆர்கானிக் புளி — 100% நேச்சுரல்!',
+  '250g, 500g, 1kg — இப்பவே ஆர்டர் பண்ணுங்க!',
+  'ஹாய்! என்னைத் தொட்டா சுத்தி ஆடுவேன்!',
+];
+
+interface Waypoint {
+  x: number;
+  y: number;
+  alignRight: boolean;
+}
+
+function getSafeWaypoints(): Waypoint[] {
+  if (typeof window === 'undefined') {
+    return [{ x: 16, y: 420, alignRight: false }];
+  }
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const isMobile = vw < 640;
+  const mascotW = isMobile ? 104 : 132;
+  const mascotH = isMobile ? 128 : 156;
+  const padX = isMobile ? 10 : 22;
+
+  const leftX = padX;
+  const rightX = Math.max(padX, vw - mascotW - padX);
+  const topY = isMobile ? 84 : 96;
+  const midY = Math.max(topY + 20, Math.round(vh * 0.44));
+  const bottomLeftY = Math.max(topY + 40, vh - mascotH - 20);
+  const bottomRightY = Math.max(topY + 40, vh - mascotH - 92); // clear of WhatsApp button
+
+  return [
+    { x: leftX, y: bottomLeftY, alignRight: false },
+    { x: leftX, y: midY, alignRight: false },
+    { x: rightX, y: midY, alignRight: true },
+    { x: rightX, y: bottomRightY, alignRight: true },
+    { x: rightX, y: topY, alignRight: true },
+  ];
+}
+
 /**
  * Lightweight static SVG fallback shown while the 3D GLB loads,
  * when WebGL is unavailable, or when prefers-reduced-motion is enabled.
@@ -115,6 +155,14 @@ export function PuliKuttyMascot() {
   const [shouldLoad3D, setShouldLoad3D] = useState(false);
   const [modelLoaded, setModelLoaded] = useState(false);
   const [webglFailed, setWebglFailed] = useState(false);
+  const [isHidden, setIsHidden] = useState(false);
+
+  const [waypointIndex, setWaypointIndex] = useState(0);
+  const [waypoints, setWaypoints] = useState<Waypoint[]>(() => getSafeWaypoints());
+  const [isMoving, setIsMoving] = useState(false);
+  const [moveDirection, setMoveDirection] = useState<-1 | 0 | 1>(0);
+  const [tapTrigger, setTapTrigger] = useState(0);
+  const [messageIndex, setMessageIndex] = useState(0);
 
   const [bubbleDismissed, setBubbleDismissed] = useState(() => {
     try {
@@ -132,6 +180,12 @@ export function PuliKuttyMascot() {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
+  useEffect(() => {
+    const handleResize = () => setWaypoints(getSafeWaypoints());
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   // Defer 3D chunk & GLB download slightly so Hero image & text paint first
   useEffect(() => {
     if (reducedMotion) return;
@@ -139,9 +193,40 @@ export function PuliKuttyMascot() {
     return () => window.clearTimeout(timer);
   }, [reducedMotion]);
 
-  // Occasional Tamil speech bubble (appears briefly, then hides; respects dismissal)
+  const roamToNextSpot = useCallback(() => {
+    setWaypoints((currentWaypoints) => {
+      const nextIdx = (waypointIndex + 1 + Math.floor(Math.random() * (currentWaypoints.length - 1))) % currentWaypoints.length;
+      const from = currentWaypoints[waypointIndex] ?? currentWaypoints[0];
+      const to = currentWaypoints[nextIdx] ?? currentWaypoints[0];
+      setMoveDirection(to.x < from.x ? -1 : to.x > from.x ? 1 : 0);
+      setIsMoving(true);
+      setWaypointIndex(nextIdx);
+      return currentWaypoints;
+    });
+  }, [waypointIndex]);
+
+  // Stop walking pose once the 2.4s glide finishes
   useEffect(() => {
-    if (bubbleDismissed) {
+    if (!isMoving) return;
+    const stopTimer = window.setTimeout(() => {
+      setIsMoving(false);
+      setMoveDirection(0);
+    }, 2350);
+    return () => window.clearTimeout(stopTimer);
+  }, [isMoving, waypointIndex]);
+
+  // Roam automatically from place to place every 5.2 seconds
+  useEffect(() => {
+    if (reducedMotion || isHidden) return;
+    const interval = window.setInterval(() => {
+      roamToNextSpot();
+    }, 5200);
+    return () => window.clearInterval(interval);
+  }, [reducedMotion, isHidden, roamToNextSpot]);
+
+  // Occasional Tamil speech bubble
+  useEffect(() => {
+    if (bubbleDismissed || isHidden) {
       setBubbleVisible(false);
       return;
     }
@@ -149,23 +234,33 @@ export function PuliKuttyMascot() {
     let hideTimer = 0;
     const initialTimer = window.setTimeout(() => {
       setBubbleVisible(true);
-      hideTimer = window.setTimeout(() => setBubbleVisible(false), 7000);
+      hideTimer = window.setTimeout(() => setBubbleVisible(false), 5500);
     }, 1800);
 
     const interval = window.setInterval(() => {
+      setMessageIndex((prev) => (prev + 1) % TAMIL_MESSAGES.length);
       setBubbleVisible(true);
       window.clearTimeout(hideTimer);
-      hideTimer = window.setTimeout(() => setBubbleVisible(false), 6500);
-    }, 28000);
+      hideTimer = window.setTimeout(() => setBubbleVisible(false), 5000);
+    }, 22000);
 
     return () => {
       window.clearTimeout(initialTimer);
       window.clearTimeout(hideTimer);
       window.clearInterval(interval);
     };
-  }, [bubbleDismissed]);
+  }, [bubbleDismissed, isHidden]);
 
-  const handleDismissBubble = () => {
+  const handleTapMascot = () => {
+    setTapTrigger((prev) => prev + 1);
+    setMessageIndex((prev) => (prev + 1) % TAMIL_MESSAGES.length);
+    setBubbleDismissed(false);
+    setBubbleVisible(true);
+    roamToNextSpot();
+  };
+
+  const handleDismissBubble = (e: React.MouseEvent) => {
+    e.stopPropagation();
     setBubbleDismissed(true);
     setBubbleVisible(false);
     try {
@@ -178,34 +273,69 @@ export function PuliKuttyMascot() {
   const handle3DError = useCallback(() => setWebglFailed(true), []);
   const handle3DLoaded = useCallback(() => setModelLoaded(true), []);
 
+  if (isHidden) {
+    return (
+      <button
+        type="button"
+        onClick={() => setIsHidden(false)}
+        className="fixed bottom-5 left-4 z-30 rounded-full border border-sand bg-white/95 px-3 py-2 text-xs font-bold text-tamarind shadow-lg backdrop-blur hover:bg-cream cursor-pointer"
+      >
+        Show Puli Kutty
+      </button>
+    );
+  }
+
   const show3D = shouldLoad3D && !reducedMotion && !webglFailed;
+  const activePos = waypoints[waypointIndex] ?? waypoints[0];
 
   return (
-    <div className="relative flex flex-col items-center select-none">
-      {/* Dismissible occasional Tamil speech bubble */}
+    <div
+      style={{
+        transform: `translate3d(${activePos.x}px, ${activePos.y}px, 0)`,
+        transition: reducedMotion
+          ? 'none'
+          : 'transform 2.4s cubic-bezier(0.34, 1.22, 0.64, 1)',
+      }}
+      className="pointer-events-none fixed left-0 top-0 z-30 flex flex-col items-center select-none will-change-transform"
+    >
+      {/* Dismissible Tamil speech bubble */}
       {bubbleVisible && !bubbleDismissed && (
         <div
           role="status"
-          className="relative mb-2 max-w-[220px] rounded-2xl border border-turmeric/45 bg-white px-3.5 py-2.5 pr-7 text-xs font-semibold leading-snug text-tamarind shadow-lg"
+          className={`pointer-events-auto relative mb-1.5 w-[180px] sm:w-[210px] rounded-2xl border border-turmeric/50 bg-white/95 px-3 py-2 pr-6 text-[11px] sm:text-xs font-semibold leading-snug text-tamarind shadow-lg backdrop-blur ${
+            activePos.alignRight ? 'self-end' : 'self-start'
+          }`}
         >
-          <span>விதை இல்லா புளி—சமையலுக்கு சூப்பர் சுவை!</span>
+          <span>{TAMIL_MESSAGES[messageIndex]}</span>
           <button
             type="button"
             onClick={handleDismissBubble}
             aria-label="Close Puli Kutty message"
-            className="absolute right-1.5 top-1.5 rounded-full p-1 text-tamarind/50 hover:bg-sand hover:text-tamarind cursor-pointer"
+            className="absolute right-1 top-1 rounded-full p-1 text-tamarind/50 hover:bg-sand hover:text-tamarind cursor-pointer"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-3 w-3" />
           </button>
-          <span
-            aria-hidden="true"
-            className="absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b border-r border-turmeric/45 bg-white"
-          />
         </div>
       )}
 
-      {/* Mascot Stage */}
-      <div className="relative h-44 w-36 sm:h-52 sm:w-44">
+      {/* Interactive 3D Mascot Stage */}
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={handleTapMascot}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') handleTapMascot();
+        }}
+        aria-label="Tap Puli Kutty to jump and move"
+        className="pointer-events-auto relative h-28 w-24 sm:h-36 sm:w-28 cursor-pointer touch-manipulation active:scale-95 transition-transform"
+      >
+        {/* Soft ground shadow */}
+        <div
+          className={`pointer-events-none absolute bottom-1 left-1/2 h-2.5 w-14 -translate-x-1/2 rounded-full bg-tamarind/20 blur-[3px] transition-transform duration-300 ${
+            isMoving ? 'scale-75 opacity-60' : 'scale-100 opacity-90'
+          }`}
+        />
+
         {(!show3D || !modelLoaded) && (
           <div className="absolute inset-0">
             <PuliKuttyStaticFallback />
@@ -222,6 +352,9 @@ export function PuliKuttyMascot() {
               >
                 <PuliKuttyCanvas
                   reducedMotion={reducedMotion}
+                  isMoving={isMoving}
+                  moveDirection={moveDirection}
+                  tapTrigger={tapTrigger}
                   onError={handle3DError}
                   onLoaded={handle3DLoaded}
                 />
@@ -231,9 +364,23 @@ export function PuliKuttyMascot() {
         )}
       </div>
 
-      <span className="mt-0.5 rounded-full border border-sand bg-white/90 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-tamarind/75 shadow-2xs">
-        Puli Kutty
-      </span>
+      <div className="pointer-events-auto mt-0.5 flex items-center gap-1 rounded-full border border-sand bg-white/95 px-2 py-0.5 shadow-sm backdrop-blur">
+        <button
+          type="button"
+          onClick={handleTapMascot}
+          className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-tamarind/80 cursor-pointer"
+        >
+          {isMoving ? 'Hopping...' : 'Puli Kutty • Tap'}
+        </button>
+        <button
+          type="button"
+          onClick={() => setIsHidden(true)}
+          aria-label="Hide Puli Kutty"
+          className="rounded-full p-0.5 text-tamarind/40 hover:text-tamarind cursor-pointer"
+        >
+          <X className="h-2.5 w-2.5" />
+        </button>
+      </div>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-ro
 import { CartDrawer } from './components/CartDrawer';
 import { CheckoutModal } from './components/CheckoutModal';
 import { Footer } from './components/Footer';
+import { PuliKuttyMascot } from './components/PuliKuttyMascot';
 import { WhatsAppButton } from './components/WhatsAppButton';
 import { CartProvider, useCart } from './context/CartContext';
 import { DEFAULT_TAMARIND_PRODUCT } from './data/defaultCatalog';
@@ -79,6 +80,7 @@ function AppShell() {
       </Routes>
 
       {!isBioPage && <Footer />}
+      {!isBioPage && <PuliKuttyMascot />}
       <WhatsAppButton />
       <CartDrawer onProceedCheckout={openCheckout} />
       <CheckoutModal isOpen={isCheckoutOpen} onClose={closeCheckout} />

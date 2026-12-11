@@ -54,11 +54,17 @@ export interface SocialLinkRecord {
 }
 
 export const TAMARIND_GALLERY_IMAGES = [
-  '/images/tamarind/tamarind-pack-gold.jpg',
-  '/images/tamarind/tamarind-label-green.jpg',
-  '/images/tamarind/tamarind-art-terracotta.jpg',
-  '/images/tamarind/tamarind-art-maroon.jpg',
-  '/images/tamarind/tamarind-art-maroon-2.jpg',
+  '/images/tamarind/tamarind-500g-pouch.jpg',
+  '/images/tamarind/tamarind-250g-pouch.jpg',
+  '/images/tamarind/tamarind-1kg-pouch.jpg',
+  '/images/tamarind/tamarind-combo-packs.jpg',
+  '/images/tamarind/tamarind-harvest-closeup.jpg',
+  '/images/tamarind/tamarind-hand-deseeding.jpg',
+  '/images/tamarind/tamarind-sun-drying.jpg',
+  '/images/tamarind/tamarind-tree-orchard.jpg',
+  '/images/tamarind/tamarind-cooking-sambar.jpg',
+  '/images/tamarind/tamarind-puliyodarai-rice.jpg',
+  '/images/tamarind/tamarind-chutney-dip.jpg',
 ];
 
 export const FALLBACK_CATEGORIES: CategoryRecord[] = [
@@ -91,7 +97,7 @@ export const FALLBACK_PRODUCTS: ProductRecord[] = [
     is_featured: true,
     is_reel_featured: true,
     reel_url: 'https://instagram.com',
-    image_url: '/images/tamarind/tamarind-pack-gold.jpg',
+    image_url: '/images/tamarind/tamarind-500g-pouch.jpg',
     gallery_urls: TAMARIND_GALLERY_IMAGES,
     google_product_category: 'Food, Beverages & Tobacco > Food Items > Seasonings & Spices',
     variants: [
@@ -139,7 +145,7 @@ export const FALLBACK_SOCIAL_LINKS: SocialLinkRecord[] = [
       '/product/organic-seedless-tamarind?variant=TAM-250G&utm_source=instagram&utm_medium=bio_link&utm_campaign=tamarind_250g',
     platform: 'instagram',
     product_slug: 'organic-seedless-tamarind',
-    image_url: '/images/tamarind/tamarind-label-green.jpg',
+    image_url: '/images/tamarind/tamarind-250g-pouch.jpg',
     sort_order: 1,
   },
   {
@@ -151,7 +157,7 @@ export const FALLBACK_SOCIAL_LINKS: SocialLinkRecord[] = [
       '/product/organic-seedless-tamarind?variant=TAM-500G&utm_source=instagram&utm_medium=bio_link&utm_campaign=tamarind_500g',
     platform: 'instagram',
     product_slug: 'organic-seedless-tamarind',
-    image_url: '/images/tamarind/tamarind-pack-gold.jpg',
+    image_url: '/images/tamarind/tamarind-500g-pouch.jpg',
     sort_order: 2,
   },
   {
@@ -163,7 +169,7 @@ export const FALLBACK_SOCIAL_LINKS: SocialLinkRecord[] = [
       '/product/organic-seedless-tamarind?variant=TAM-1KG&utm_source=instagram&utm_medium=bio_link&utm_campaign=tamarind_1kg',
     platform: 'instagram',
     product_slug: 'organic-seedless-tamarind',
-    image_url: '/images/tamarind/tamarind-art-terracotta.jpg',
+    image_url: '/images/tamarind/tamarind-1kg-pouch.jpg',
     sort_order: 3,
   },
 ];

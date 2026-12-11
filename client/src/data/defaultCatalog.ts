@@ -33,10 +33,6 @@ export const DEFAULT_TAMARIND_PRODUCT: Product = {
     '/images/tamarind/tamarind-cooking-sambar.jpg',
     '/images/tamarind/tamarind-puliyodarai-rice.jpg',
     '/images/tamarind/tamarind-chutney-dip.jpg',
-    '/images/tamarind/tamarind-pack-gold.jpg',
-    '/images/tamarind/tamarind-label-green.jpg',
-    '/images/tamarind/tamarind-art-terracotta.jpg',
-    '/images/tamarind/tamarind-art-maroon.jpg',
   ],
   variants: [
     {

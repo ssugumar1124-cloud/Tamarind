@@ -1,8 +1,12 @@
 import { CheckCircle2, MapPin, MessageCircle, Plus, Sparkles, Sun } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { CustomerReviewsSection } from '../components/CustomerReviewsSection';
+import { FaqSection } from '../components/FaqSection';
+import { HarvestStorySection } from '../components/HarvestStorySection';
 import { Hero } from '../components/Hero';
 import { Navbar } from '../components/Navbar';
+import { RecipeIdeasSection } from '../components/RecipeIdeasSection';
 import { SocialProofSection } from '../components/SocialProofSection';
 import { useCart } from '../context/CartContext';
 import { DEFAULT_TAMARIND_PRODUCT } from '../data/defaultCatalog';
@@ -13,7 +17,6 @@ import type { Product, ProductVariant } from '../types';
 export function HomePage() {
   const { addItem, expressOrder } = useCart();
   const [product, setProduct] = useState<Product>(DEFAULT_TAMARIND_PRODUCT);
-  const [dataSource, setDataSource] = useState<string>('syncing...');
 
   useEffect(() => {
     const fetchCatalog = () => {
@@ -22,11 +25,10 @@ export function HomePage() {
         .then((res) => {
           if (res.products[0]) {
             setProduct(res.products[0]);
-            setDataSource(res.source);
           }
         })
         .catch(() => {
-          setDataSource('offline');
+          // keep default catalog when offline
         });
     };
 
@@ -56,11 +58,7 @@ export function HomePage() {
             </p>
           </div>
 
-          {dataSource && (
-            <span className="inline-flex w-fit items-center rounded-full border border-sand bg-white px-3 py-1 text-[11px] font-medium text-tamarind/65">
-              Catalog source: <strong className="ml-1 uppercase">{dataSource}</strong>
-            </span>
-          )}
+          
         </div>
 
         {/* 3 Pack Size Cards: 250g, 500g, 1kg */}
@@ -233,7 +231,11 @@ export function HomePage() {
         </section>
       </main>
 
+      <HarvestStorySection />
+      <RecipeIdeasSection />
       <SocialProofSection product={product} />
+      <CustomerReviewsSection />
+      <FaqSection />
     </div>
   );
 }

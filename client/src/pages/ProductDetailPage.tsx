@@ -1,6 +1,8 @@
 import { ArrowLeft, Check, Leaf, MapPin, MessageCircle, Share2, ShoppingBag, Truck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { CustomerReviewsSection } from '../components/CustomerReviewsSection';
+import { FaqSection } from '../components/FaqSection';
 import { Navbar } from '../components/Navbar';
 import { useCart } from '../context/CartContext';
 import { DEFAULT_TAMARIND_PRODUCT } from '../data/defaultCatalog';
@@ -338,10 +340,40 @@ export function ProductDetailPage() {
                   )}
                 </button>
               </div>
+
+              <div className="rounded-2xl border border-sand bg-white p-4 grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <p className="text-tamarind/55 font-semibold uppercase tracking-wider text-[10px]">
+                    Shelf Life
+                  </p>
+                  <p className="mt-0.5 font-bold text-tamarind">12 Months (Cool &amp; Dry)</p>
+                </div>
+                <div>
+                  <p className="text-tamarind/55 font-semibold uppercase tracking-wider text-[10px]">
+                    Packaging
+                  </p>
+                  <p className="mt-0.5 font-bold text-tamarind">Resealable Airtight Pouch</p>
+                </div>
+                <div>
+                  <p className="text-tamarind/55 font-semibold uppercase tracking-wider text-[10px]">
+                    Processing
+                  </p>
+                  <p className="mt-0.5 font-bold text-tamarind">Sun-Cured &amp; Hand-Deseeded</p>
+                </div>
+                <div>
+                  <p className="text-tamarind/55 font-semibold uppercase tracking-wider text-[10px]">
+                    Dispatch Hub
+                  </p>
+                  <p className="mt-0.5 font-bold text-tamarind">Dharmapuri, Tamil Nadu</p>
+                </div>
+              </div>
             </div>
           </div>
         )}
       </main>
+
+      <CustomerReviewsSection />
+      <FaqSection />
     </div>
   );
 }

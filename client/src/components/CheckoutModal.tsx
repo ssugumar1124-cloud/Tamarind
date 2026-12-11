@@ -1,4 +1,4 @@
-import { CheckCircle2, CreditCard, Lock, MapPin, ShieldCheck, Truck, X } from 'lucide-react';
+import { CheckCircle2, CreditCard, Lock, MapPin, MessageCircle, ShieldCheck, Truck, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BRAND_CONFIG } from '../config/brand';
@@ -6,6 +6,7 @@ import { useCart } from '../context/CartContext';
 import { getStoredUtm, trackCommerceEvent } from '../lib/analytics';
 import { api } from '../lib/api';
 import { getDeliveryEstimate } from '../lib/delivery';
+import { buildWhatsAppLink } from '../lib/whatsapp';
 
 interface RazorpayResponse {
   razorpay_payment_id: string;
@@ -345,6 +346,17 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
               >
                 Track Order &amp; Delivery Status →
               </Link>
+              <a
+                href={buildWhatsAppLink(
+                  `Hi ${BRAND_CONFIG.name}! My order ${confirmedOrder.order_number} (₹${confirmedOrder.amount_inr}) is confirmed. Please share dispatch updates here.`,
+                )}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-cardamom/35 bg-cardamom/5 px-5 py-3 text-sm font-semibold text-cardamom transition active:scale-95 hover:bg-cardamom/10"
+              >
+                <MessageCircle className="h-4 w-4" />
+                WhatsApp Updates
+              </a>
               <button
                 type="button"
                 onClick={() => {

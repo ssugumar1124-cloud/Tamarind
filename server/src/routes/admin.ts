@@ -2,7 +2,7 @@ import { Router, type NextFunction, type Request, type Response } from 'express'
 import { z } from 'zod';
 import { env } from '../config/env.js';
 import { isSupabaseConfigured, supabaseAdmin } from '../config/supabase.js';
-import { FALLBACK_PRODUCTS, FALLBACK_SOCIAL_LINKS } from '../data/fallbackCatalog.js';
+import { FALLBACK_CATEGORIES, FALLBACK_PRODUCTS, FALLBACK_SOCIAL_LINKS } from '../data/fallbackCatalog.js';
 import { listProducts } from '../services/catalogService.js';
 
 export const adminRouter = Router();
@@ -253,7 +253,7 @@ adminRouter.patch('/variants/:sku', async (req, res, next) => {
       return;
     }
 
-    const { data, error } = await supabaseAdmin
+    let { data, error } = await supabaseAdmin
       .from('product_variants')
       .update({
         price_inr: parsed.data.price_inr,
@@ -262,7 +262,70 @@ adminRouter.patch('/variants/:sku', async (req, res, next) => {
       })
       .eq('sku', req.params.sku)
       .select('*')
-      .single();
+      .maybeSingle();
+
+    // Auto-seed fallback catalog if product_variants hasn't been seeded yet
+    if (!data) {
+      const prod = FALLBACK_PRODUCTS[0];
+      const matchesFallback = prod?.variants.some((v) => v.sku === req.params.sku);
+      if (prod && matchesFallback) {
+        await supabaseAdmin.from('categories').upsert(FALLBACK_CATEGORIES, { onConflict: 'slug' });
+        const { data: upsertedProd } = await supabaseAdmin
+          .from('products')
+          .upsert(
+            {
+              slug: prod.slug,
+              sku: prod.sku,
+              name: prod.name,
+              subtitle: prod.subtitle,
+              description: prod.description,
+              origin: prod.origin,
+              ingredients: prod.ingredients,
+              certifications: prod.certifications,
+              category_slug: prod.category_slug,
+              price_inr: prod.price_inr,
+              compare_at_price_inr: prod.compare_at_price_inr,
+              weight_label: prod.weight_label,
+              stock_qty: prod.stock_qty,
+              is_available: prod.is_available,
+              is_featured: prod.is_featured,
+              is_reel_featured: prod.is_reel_featured,
+              image_url: prod.image_url,
+              gallery_urls: prod.gallery_urls,
+              google_product_category: prod.google_product_category,
+            },
+            { onConflict: 'slug' },
+          )
+          .select('id')
+          .single();
+
+        if (upsertedProd) {
+          await supabaseAdmin.from('product_variants').upsert(
+            prod.variants.map((v) => ({
+              product_id: upsertedProd.id,
+              sku: v.sku,
+              label: v.label,
+              price_inr: v.sku === req.params.sku ? parsed.data.price_inr : v.price_inr,
+              compare_at_price_inr:
+                v.sku === req.params.sku
+                  ? (parsed.data.compare_at_price_inr ?? null)
+                  : v.compare_at_price_inr,
+              stock_qty: v.sku === req.params.sku ? parsed.data.stock_qty : v.stock_qty,
+              is_default: v.is_default,
+            })),
+            { onConflict: 'sku' },
+          );
+
+          const retry = await supabaseAdmin
+            .from('product_variants')
+            .select('*')
+            .eq('sku', req.params.sku)
+            .maybeSingle();
+          data = retry.data;
+          error = retry.error;
+        }
+      }
+    }
 
     if (error || !data) {
       res.status(404).json({ error: error?.message || 'Variant not found' });

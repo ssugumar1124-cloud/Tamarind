@@ -61,6 +61,9 @@ export function App() {
   const [variantDrafts, setVariantDrafts] = useState<
     Record<string, { price_inr: string; compare_at_price_inr: string; stock_qty: string }>
   >({});
+  const [variantSaveState, setVariantSaveState] = useState<
+    Record<string, { status: 'saving' | 'saved' | 'error'; message?: string }>
+  >({});
   const [trackingDrafts, setTrackingDrafts] = useState<
     Record<string, { courier: string; tracking_number: string }>
   >({});
@@ -182,20 +185,30 @@ export function App() {
     const stock = draft.stock_qty.trim() === '' ? 0 : Number(draft.stock_qty);
 
     if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(stock) || stock < 0) {
-      showToast('Enter valid selling price (> 0) and stock (>= 0)');
+      const msg = 'Enter valid selling price (> 0) and stock (>= 0)';
+      setVariantSaveState((prev) => ({ ...prev, [sku]: { status: 'error', message: msg } }));
+      showToast(msg);
       return;
     }
 
+    setVariantSaveState((prev) => ({ ...prev, [sku]: { status: 'saving' } }));
     try {
       await adminApi.updateVariant(adminKey, sku, {
         price_inr: price,
         compare_at_price_inr: compare,
         stock_qty: Math.floor(stock),
       });
+      const timeLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      setVariantSaveState((prev) => ({
+        ...prev,
+        [sku]: { status: 'saved', message: `Saved (${timeLabel})` },
+      }));
       showToast(`Saved ${sku} in Supabase`);
       loadOverview(adminKey);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to update pack');
+      const msg = err instanceof Error ? err.message : 'Failed to update pack';
+      setVariantSaveState((prev) => ({ ...prev, [sku]: { status: 'error', message: msg } }));
+      showToast(msg);
     }
   };
 
@@ -733,11 +746,25 @@ export function App() {
                     compare_at_price_inr: v.compare_at_price_inr ? String(v.compare_at_price_inr) : '',
                     stock_qty: String(v.stock_qty),
                   };
+                  const saveInfo = variantSaveState[v.sku];
+                  const clearSavedStatus = () =>
+                    setVariantSaveState((prev) => {
+                      if (!prev[v.sku]) return prev;
+                      const next = { ...prev };
+                      delete next[v.sku];
+                      return next;
+                    });
 
                   return (
                     <div
                       key={v.sku}
-                      className="rounded-2xl border border-sand bg-white p-6 space-y-4 shadow-xs"
+                      className={`rounded-2xl border bg-white p-6 space-y-4 shadow-xs transition ${
+                        saveInfo?.status === 'saved'
+                          ? 'border-cardamom/50 ring-2 ring-cardamom/15'
+                          : saveInfo?.status === 'error'
+                            ? 'border-terracotta/50'
+                            : 'border-sand'
+                      }`}
                     >
                       <div className="flex items-center justify-between">
                         <div>
@@ -746,10 +773,16 @@ export function App() {
                           </span>
                           <p className="mt-1.5 text-xs font-mono text-tamarind/60">SKU: {v.sku}</p>
                         </div>
-                        {v.is_default && (
-                          <span className="rounded-md bg-cardamom/15 px-2 py-0.5 text-[10px] font-bold uppercase text-cardamom">
-                            Default
+                        {saveInfo?.status === 'saved' ? (
+                          <span className="rounded-full bg-cardamom/15 px-2.5 py-1 text-[10px] font-bold uppercase text-cardamom">
+                            ✓ {saveInfo.message}
                           </span>
+                        ) : (
+                          v.is_default && (
+                            <span className="rounded-md bg-cardamom/15 px-2 py-0.5 text-[10px] font-bold uppercase text-cardamom">
+                              Default
+                            </span>
+                          )
                         )}
                       </div>
 
@@ -761,12 +794,13 @@ export function App() {
                           <input
                             type="number"
                             value={draft.price_inr}
-                            onChange={(e) =>
+                            onChange={(e) => {
+                              clearSavedStatus();
                               setVariantDrafts((prev) => ({
                                 ...prev,
                                 [v.sku]: { ...draft, price_inr: e.target.value },
-                              }))
-                            }
+                              }));
+                            }}
                             className="w-full rounded-xl border border-sand bg-cream px-3 py-2 text-sm font-bold text-tamarind"
                           />
                         </div>
@@ -777,12 +811,13 @@ export function App() {
                           <input
                             type="number"
                             value={draft.compare_at_price_inr}
-                            onChange={(e) =>
+                            onChange={(e) => {
+                              clearSavedStatus();
                               setVariantDrafts((prev) => ({
                                 ...prev,
                                 [v.sku]: { ...draft, compare_at_price_inr: e.target.value },
-                              }))
-                            }
+                              }));
+                            }}
                             className="w-full rounded-xl border border-sand bg-cream px-3 py-2 text-sm text-tamarind"
                           />
                         </div>
@@ -793,24 +828,46 @@ export function App() {
                           <input
                             type="number"
                             value={draft.stock_qty}
-                            onChange={(e) =>
+                            onChange={(e) => {
+                              clearSavedStatus();
                               setVariantDrafts((prev) => ({
                                 ...prev,
                                 [v.sku]: { ...draft, stock_qty: e.target.value },
-                              }))
-                            }
+                              }));
+                            }}
                             className="w-full rounded-xl border border-sand bg-cream px-3 py-2 text-sm font-bold text-tamarind"
                           />
                         </div>
                       </div>
 
+                      {saveInfo?.status === 'saved' && (
+                        <div className="rounded-xl border border-cardamom/30 bg-cardamom/10 px-3 py-2 text-xs font-semibold text-cardamom">
+                          ✓ {v.label} pack saved in database (₹{draft.price_inr} • Stock: {draft.stock_qty})
+                        </div>
+                      )}
+
+                      {saveInfo?.status === 'error' && (
+                        <div className="rounded-xl border border-terracotta/35 bg-terracotta/10 px-3 py-2 text-xs font-semibold text-terracotta">
+                          {saveInfo.message}
+                        </div>
+                      )}
+
                       <button
                         type="button"
+                        disabled={saveInfo?.status === 'saving'}
                         onClick={() => handleSaveVariant(v.sku)}
-                        className="flex w-full items-center justify-center gap-2 rounded-full bg-tamarind py-2.5 text-xs font-semibold text-cream hover:bg-terracotta cursor-pointer"
+                        className={`flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-semibold text-cream transition cursor-pointer disabled:opacity-60 ${
+                          saveInfo?.status === 'saved'
+                            ? 'bg-cardamom hover:bg-cardamom/90'
+                            : 'bg-tamarind hover:bg-terracotta'
+                        }`}
                       >
                         <Save className="h-3.5 w-3.5" />
-                        Save {v.label} to Supabase
+                        {saveInfo?.status === 'saving'
+                          ? `Saving ${v.label}...`
+                          : saveInfo?.status === 'saved'
+                            ? `Saved ${v.label} ✓`
+                            : `Save ${v.label} to Supabase`}
                       </button>
                     </div>
                   );

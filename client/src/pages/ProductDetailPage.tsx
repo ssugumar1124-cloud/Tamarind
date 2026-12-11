@@ -163,30 +163,6 @@ export function ProductDetailPage() {
                   className="aspect-[3/4] max-h-[540px] w-full rounded-2xl bg-cream/40 object-contain"
                 />
               </div>
-
-              {product.gallery_urls?.length > 0 && (
-                <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
-                  {product.gallery_urls.map((imgUrl) => {
-                    const isSelected = (activeImage || product.image_url) === imgUrl;
-                    return (
-                      <button
-                        key={imgUrl}
-                        type="button"
-                        onClick={() => setActiveImage(imgUrl)}
-                        className={`overflow-hidden rounded-xl border-2 bg-white transition cursor-pointer ${
-                          isSelected ? 'border-terracotta shadow-sm' : 'border-sand opacity-80 hover:opacity-100'
-                        }`}
-                      >
-                        <img
-                          src={imgUrl}
-                          alt="Sindhuja Fin Tamarind pack view"
-                          className="aspect-[3/4] w-full bg-cream/40 object-contain"
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
             </div>
 
             <div className="lg:col-span-6 space-y-6">

@@ -301,30 +301,49 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
         </button>
 
         {confirmedOrder ? (
-          <div className="py-6 text-center space-y-4">
+          <div className="py-4 sm:py-6 text-center space-y-4">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-cardamom/15 text-cardamom">
               <CheckCircle2 className="h-10 w-10" />
             </div>
-            <h2 className="font-display text-2xl font-bold text-tamarind">Order Confirmed!</h2>
-            <p className="text-sm text-tamarind/75">
-              Thank you for shopping with Sindhuja Fin Tamarind. Your prepaid online order{' '}
-              <span className="font-bold text-tamarind">{confirmedOrder.order_number}</span> for{' '}
-              <span className="font-bold">₹{confirmedOrder.amount_inr}</span> has been recorded.
-            </p>
-            <div className="rounded-xl bg-white border border-sand p-3 text-xs text-tamarind/70">
-              Payment Mode: <span className="font-bold uppercase">{confirmedOrder.mode}</span> •
-              Conversion tracked to Meta CAPI &amp; UTM Attribution
+            <div>
+              <h2 className="font-display text-2xl font-bold text-tamarind">Order Confirmed!</h2>
+              <p className="mt-1 text-sm text-tamarind/75">
+                Order ID <span className="font-bold text-tamarind">{confirmedOrder.order_number}</span>{' '}
+                for <span className="font-bold">₹{confirmedOrder.amount_inr}</span> has been placed.
+              </p>
             </div>
-            <div className="flex flex-wrap justify-center gap-3 pt-2">
+
+            <div className="grid gap-2.5 sm:grid-cols-2 text-left">
+              <div className="rounded-2xl border border-cardamom/25 bg-cardamom/5 p-3.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-cardamom">
+                  Order Status
+                </p>
+                <p className="mt-0.5 text-sm font-bold text-tamarind">Confirmed &amp; Paid</p>
+                <p className="mt-0.5 text-[11px] text-tamarind/65">
+                  Prepaid via <span className="uppercase font-semibold">{confirmedOrder.mode}</span>
+                </p>
+              </div>
+              <div className="rounded-2xl border border-turmeric/35 bg-turmeric/10 p-3.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-terracotta">
+                  Delivery Status
+                </p>
+                <p className="mt-0.5 text-sm font-bold text-tamarind">Preparing for Dispatch</p>
+                <p className="mt-0.5 text-[11px] text-tamarind/65">
+                  Est. {deliveryEstimate.daysText} ({deliveryEstimate.dateRangeText})
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row flex-wrap justify-center gap-2.5 pt-2">
               <Link
                 to={`/track-order?order=${encodeURIComponent(confirmedOrder.order_number)}`}
                 onClick={() => {
                   setConfirmedOrder(null);
                   onClose();
                 }}
-                className="rounded-full bg-tamarind px-7 py-3 text-sm font-semibold text-cream hover:bg-terracotta"
+                className="rounded-full bg-tamarind px-7 py-3 text-sm font-semibold text-cream transition active:scale-95 hover:bg-terracotta"
               >
-                Track Order Status →
+                Track Order &amp; Delivery Status →
               </Link>
               <button
                 type="button"
@@ -332,7 +351,7 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
                   setConfirmedOrder(null);
                   onClose();
                 }}
-                className="rounded-full border border-sand bg-white px-7 py-3 text-sm font-semibold text-tamarind hover:border-turmeric cursor-pointer"
+                className="rounded-full border border-sand bg-white px-7 py-3 text-sm font-semibold text-tamarind transition active:scale-95 hover:border-turmeric cursor-pointer"
               >
                 Continue Shopping
               </button>

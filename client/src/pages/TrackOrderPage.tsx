@@ -22,12 +22,74 @@ type TrackedOrder = Awaited<ReturnType<typeof api.trackOrder>>['order'];
 const RECENT_ORDERS_KEY = 'tamarind_recent_orders';
 
 const STEPS = [
-  { key: 'created', label: 'Order Placed', icon: Package },
-  { key: 'confirmed', label: 'Confirmed', icon: CheckCircle2 },
-  { key: 'packed', label: 'Packed', icon: PackageCheck },
-  { key: 'shipped', label: 'Shipped', icon: Truck },
-  { key: 'delivered', label: 'Delivered', icon: CheckCircle2 },
+  { key: 'created', label: 'Order Placed', desc: 'Order received & recorded', icon: Package },
+  { key: 'confirmed', label: 'Confirmed', desc: 'Payment verified & queued', icon: CheckCircle2 },
+  { key: 'packed', label: 'Packed', desc: 'Freshly sealed in pouch', icon: PackageCheck },
+  { key: 'shipped', label: 'Shipped', desc: 'In transit with courier', icon: Truck },
+  { key: 'delivered', label: 'Delivered', desc: 'Delivered to your doorstep', icon: CheckCircle2 },
 ];
+
+function getOrderAndDeliverySummary(order: TrackedOrder) {
+  const courier = order.tracking?.courier;
+  switch (order.order_status) {
+    case 'created':
+      return {
+        orderTitle: 'Order Placed',
+        orderDesc: 'We have received your order and are confirming payment.',
+        deliveryTitle: 'Awaiting Dispatch',
+        deliveryDesc: 'Packing starts right after order confirmation.',
+        deliveryTone: 'bg-sand/50 border-sand text-tamarind',
+      };
+    case 'confirmed':
+      return {
+        orderTitle: 'Order Confirmed',
+        orderDesc: 'Payment verified. Your order is queued for fresh packing.',
+        deliveryTitle: 'Preparing for Dispatch',
+        deliveryDesc: 'Packing your fresh tamarind batch in Dharmapuri.',
+        deliveryTone: 'bg-turmeric/10 border-turmeric/35 text-terracotta',
+      };
+    case 'packed':
+      return {
+        orderTitle: 'Packed & Sealed',
+        orderDesc: 'Your airtight pouch is packed and quality-checked.',
+        deliveryTitle: 'Ready for Courier Pickup',
+        deliveryDesc: 'Awaiting courier partner pickup for shipping.',
+        deliveryTone: 'bg-turmeric/10 border-turmeric/35 text-terracotta',
+      };
+    case 'shipped':
+      return {
+        orderTitle: 'Shipped',
+        orderDesc: 'Your order has left our Dharmapuri dispatch hub.',
+        deliveryTitle: courier ? `In Transit via ${courier}` : 'Out in Transit',
+        deliveryDesc: 'On the way to your delivery address.',
+        deliveryTone: 'bg-cardamom/10 border-cardamom/30 text-cardamom',
+      };
+    case 'delivered':
+      return {
+        orderTitle: 'Delivered',
+        orderDesc: 'Your order has been completed and delivered.',
+        deliveryTitle: 'Delivered Successfully',
+        deliveryDesc: 'Package delivered to your destination.',
+        deliveryTone: 'bg-cardamom/15 border-cardamom/35 text-cardamom',
+      };
+    case 'cancelled':
+      return {
+        orderTitle: 'Order Cancelled',
+        orderDesc: 'This order was cancelled.',
+        deliveryTitle: 'Delivery Cancelled',
+        deliveryDesc: 'Contact us on WhatsApp if you need refund assistance.',
+        deliveryTone: 'bg-terracotta/10 border-terracotta/35 text-terracotta',
+      };
+    default:
+      return {
+        orderTitle: order.order_status,
+        orderDesc: 'Order is being processed.',
+        deliveryTitle: 'Processing Delivery',
+        deliveryDesc: 'Check back shortly for live shipping updates.',
+        deliveryTone: 'bg-sand/50 border-sand text-tamarind',
+      };
+  }
+}
 
 export function TrackOrderPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -88,6 +150,7 @@ export function TrackOrderPage() {
   const deliveryEstimate = order
     ? getDeliveryEstimate(order.state, order.city, order.created_at)
     : null;
+  const statusSummary = order ? getOrderAndDeliverySummary(order) : null;
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -158,8 +221,8 @@ export function TrackOrderPage() {
         )}
 
         {/* Order Status Result */}
-        {order && (
-          <div className="rounded-3xl border border-sand bg-white p-6 sm:p-8 shadow-sm space-y-7">
+        {order && statusSummary && (
+          <div className="animate-fade-up rounded-3xl border border-sand bg-white p-5 sm:p-8 shadow-sm space-y-6">
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-sand pb-5">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-tamarind/60">
@@ -172,9 +235,9 @@ export function TrackOrderPage() {
                   Placed on {new Date(order.created_at).toLocaleString()}
                 </p>
               </div>
-              <div className="text-right space-y-1">
+              <div className="text-left sm:text-right space-y-1">
                 <span className="inline-block rounded-full bg-cardamom/15 px-3.5 py-1 text-xs font-bold uppercase text-cardamom">
-                  {order.order_status}
+                  {statusSummary.orderTitle}
                 </span>
                 <p className="text-xs text-tamarind/65">
                   Payment: <strong className="uppercase">{order.payment_status}</strong> (
@@ -183,7 +246,34 @@ export function TrackOrderPage() {
               </div>
             </div>
 
-            {/* Progress Stepper */}
+            {/* Clear Order Status & Delivery Status Cards */}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-2xl border border-sand bg-cream/60 p-4">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-tamarind/60">
+                  Order Status
+                </p>
+                <p className="mt-1 font-display text-lg font-bold text-tamarind">
+                  {statusSummary.orderTitle}
+                </p>
+                <p className="mt-0.5 text-xs text-tamarind/75 leading-relaxed">
+                  {statusSummary.orderDesc}
+                </p>
+              </div>
+
+              <div className={`rounded-2xl border p-4 ${statusSummary.deliveryTone}`}>
+                <p className="text-[11px] font-bold uppercase tracking-wider opacity-80">
+                  Delivery Status
+                </p>
+                <p className="mt-1 font-display text-lg font-bold text-tamarind">
+                  {statusSummary.deliveryTitle}
+                </p>
+                <p className="mt-0.5 text-xs text-tamarind/80 leading-relaxed">
+                  {statusSummary.deliveryDesc}
+                </p>
+              </div>
+            </div>
+
+            {/* Progress Stepper: Vertical on Mobile, Horizontal on Desktop */}
             {order.order_status === 'cancelled' ? (
               <div className="flex items-center gap-3 rounded-2xl border border-terracotta/30 bg-terracotta/10 p-4 text-sm text-terracotta">
                 <XCircle className="h-5 w-5 shrink-0" />
@@ -193,33 +283,80 @@ export function TrackOrderPage() {
                 </span>
               </div>
             ) : (
-              <div className="grid grid-cols-5 gap-2">
-                {STEPS.map((step, idx) => {
-                  const Icon = step.icon;
-                  const completed = currentStepIndex >= idx;
-                  const active = currentStepIndex === idx;
-                  return (
-                    <div key={step.key} className="flex flex-col items-center text-center gap-2">
+              <>
+                <div className="space-y-3 sm:hidden">
+                  {STEPS.map((step, idx) => {
+                    const Icon = step.icon;
+                    const completed = currentStepIndex >= idx;
+                    const active = currentStepIndex === idx;
+                    return (
                       <div
-                        className={`flex h-10 w-10 items-center justify-center rounded-full border-2 transition ${
-                          completed
-                            ? 'border-cardamom bg-cardamom text-white'
-                            : 'border-sand bg-cream text-tamarind/40'
-                        } ${active ? 'ring-4 ring-turmeric/35' : ''}`}
-                      >
-                        <Icon className="h-4 w-4" />
-                      </div>
-                      <span
-                        className={`text-[11px] font-semibold leading-tight ${
-                          completed ? 'text-tamarind' : 'text-tamarind/45'
+                        key={step.key}
+                        className={`flex items-center gap-3 rounded-2xl border p-3 ${
+                          active
+                            ? 'border-turmeric bg-turmeric/10'
+                            : completed
+                              ? 'border-cardamom/30 bg-cardamom/5'
+                              : 'border-sand bg-cream/40 opacity-65'
                         }`}
                       >
-                        {step.label}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
+                        <div
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 ${
+                            completed
+                              ? 'border-cardamom bg-cardamom text-white'
+                              : 'border-sand bg-white text-tamarind/40'
+                          }`}
+                        >
+                          <Icon className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-tamarind">{step.label}</p>
+                          <p className="text-[11px] text-tamarind/70">{step.desc}</p>
+                        </div>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                            active
+                              ? 'bg-turmeric text-tamarind'
+                              : completed
+                                ? 'bg-cardamom/15 text-cardamom'
+                                : 'bg-sand text-tamarind/50'
+                          }`}
+                        >
+                          {active ? 'Current' : completed ? 'Done' : 'Pending'}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="hidden sm:grid sm:grid-cols-5 gap-2">
+                  {STEPS.map((step, idx) => {
+                    const Icon = step.icon;
+                    const completed = currentStepIndex >= idx;
+                    const active = currentStepIndex === idx;
+                    return (
+                      <div key={step.key} className="flex flex-col items-center text-center gap-2">
+                        <div
+                          className={`flex h-10 w-10 items-center justify-center rounded-full border-2 transition ${
+                            completed
+                              ? 'border-cardamom bg-cardamom text-white'
+                              : 'border-sand bg-cream text-tamarind/40'
+                          } ${active ? 'ring-4 ring-turmeric/35' : ''}`}
+                        >
+                          <Icon className="h-4 w-4" />
+                        </div>
+                        <span
+                          className={`text-[11px] font-semibold leading-tight ${
+                            completed ? 'text-tamarind' : 'text-tamarind/45'
+                          }`}
+                        >
+                          {step.label}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
             )}
 
             {/* Courier / Tracking Info if Added by Admin */}

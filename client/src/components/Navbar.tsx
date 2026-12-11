@@ -22,14 +22,14 @@ export function Navbar({ searchQuery = '', onSearchChange }: NavbarProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-sand bg-cream/90 backdrop-blur-md">
       {/* Top social announcement bar */}
-      <div className="bg-tamarind px-4 py-1.5 text-center text-xs font-medium text-cream">
+      <div className="bg-tamarind px-3 py-1.5 text-center text-[11px] sm:text-xs font-medium text-cream">
         <span className="inline-flex items-center gap-1.5">
-          <Sparkles className="h-3.5 w-3.5 text-turmeric" />
-          Free Pan-India Shipping on prepaid orders above ₹799 • Fresh Harvest Batch Live
+          <Sparkles className="h-3.5 w-3.5 shrink-0 text-turmeric" />
+          <span>Free Shipping above ₹799 • Fresh Harvest Live</span>
         </span>
       </div>
 
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-3.5 lg:px-8">
         {/* Brand */}
         <Link to="/" className="flex items-center gap-2.5 group">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-tamarind text-turmeric shadow-sm transition-transform group-hover:scale-105">
@@ -75,9 +75,16 @@ export function Navbar({ searchQuery = '', onSearchChange }: NavbarProps) {
           )}
 
           <Link
+            to="/track-order"
+            className="inline-flex h-9 items-center justify-center rounded-full border border-sand bg-white px-3 text-xs font-semibold text-tamarind transition active:scale-95 hover:border-turmeric md:hidden"
+          >
+            Track
+          </Link>
+
+          <Link
             to="/links"
             title="Instagram Link-in-Bio"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-sand bg-white text-tamarind transition hover:border-turmeric md:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-sand bg-white text-tamarind transition active:scale-95 hover:border-turmeric md:hidden"
           >
             <Link2 className="h-4 w-4" />
           </Link>
@@ -85,7 +92,7 @@ export function Navbar({ searchQuery = '', onSearchChange }: NavbarProps) {
           <button
             type="button"
             onClick={openCart}
-            className="relative inline-flex items-center gap-2 rounded-full bg-tamarind px-4 py-2 text-sm font-semibold text-cream shadow-sm transition hover:bg-terracotta cursor-pointer"
+            className="relative inline-flex items-center gap-2 rounded-full bg-tamarind px-3.5 py-2 sm:px-4 text-xs sm:text-sm font-semibold text-cream shadow-sm transition active:scale-95 hover:bg-terracotta cursor-pointer"
           >
             <ShoppingBag className="h-4 w-4" />
             <span className="hidden sm:inline">Bag</span>

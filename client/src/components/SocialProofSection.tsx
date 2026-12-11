@@ -68,12 +68,13 @@ export function SocialProofSection({ product }: { product: Product }) {
           </Link>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-3">
-          {reelCards.map((card) => (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+          {reelCards.map((card, idx) => (
             <Link
               key={card.label}
               to={`/product/${product.slug}?variant=${encodeURIComponent(card.variant?.sku ?? product.sku)}&utm_source=instagram&utm_medium=reel_showcase`}
-              className="group relative overflow-hidden rounded-2xl border border-sand bg-cream aspect-[3/4]"
+              style={{ animationDelay: `${idx * 70}ms` }}
+              className="animate-fade-up group relative overflow-hidden rounded-2xl border border-sand bg-cream aspect-[3/4] transition active:scale-[0.99] hover:shadow-lg"
             >
               <img
                 src={card.image}

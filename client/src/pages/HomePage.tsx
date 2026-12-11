@@ -64,8 +64,8 @@ export function HomePage() {
         </div>
 
         {/* 3 Pack Size Cards: 250g, 500g, 1kg */}
-        <div className="grid gap-6 md:grid-cols-3">
-          {variants.map((variant) => {
+        <div className="grid gap-5 sm:gap-6 md:grid-cols-3">
+          {variants.map((variant, idx) => {
               const discountPct =
                 variant.compare_at_price_inr && variant.compare_at_price_inr > variant.price_inr
                   ? Math.round(
@@ -92,7 +92,8 @@ export function HomePage() {
               return (
                 <article
                   key={variant.sku}
-                  className={`group flex flex-col overflow-hidden rounded-3xl border bg-white shadow-xs transition duration-200 hover:-translate-y-0.5 hover:shadow-xl ${
+                  style={{ animationDelay: `${idx * 90}ms` }}
+                  className={`animate-fade-up group flex flex-col overflow-hidden rounded-3xl border bg-white shadow-xs transition duration-300 hover:-translate-y-1 hover:shadow-xl ${
                     variant.is_default ? 'border-terracotta ring-2 ring-turmeric/35' : 'border-sand'
                   }`}
                 >
@@ -157,7 +158,7 @@ export function HomePage() {
                       ))}
                     </div>
 
-                    <div className="mt-auto flex items-center justify-between gap-2 border-t border-sand/80 pt-5 mt-5">
+                    <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-sand/80 pt-4 mt-5">
                       <div className="flex items-baseline gap-2">
                         <span className="text-2xl font-bold text-tamarind">₹{variant.price_inr}</span>
                         {variant.compare_at_price_inr && (
@@ -167,13 +168,13 @@ export function HomePage() {
                         )}
                       </div>
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-1 sm:flex-initial items-center justify-end gap-1.5">
                         <a
                           href={buildProductWhatsAppUrl(product, variant.label, variant.price_inr)}
                           target="_blank"
                           rel="noreferrer"
                           title="Ask on WhatsApp"
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-sand text-cardamom transition hover:border-cardamom hover:bg-cardamom/10"
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-sand text-cardamom transition active:scale-95 hover:border-cardamom hover:bg-cardamom/10"
                         >
                           <MessageCircle className="h-4 w-4" />
                         </a>
@@ -182,7 +183,7 @@ export function HomePage() {
                           disabled={variant.stock_qty <= 0}
                           onClick={() => addItem(product, variant, 1)}
                           title="Add to Bag"
-                          className="inline-flex items-center gap-1 rounded-full border border-tamarind/25 bg-white px-3 py-2 text-xs font-semibold text-tamarind transition hover:border-tamarind cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                          className="inline-flex items-center gap-1 rounded-full border border-tamarind/25 bg-white px-3.5 py-2.5 text-xs font-semibold text-tamarind transition active:scale-95 hover:border-tamarind cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                         >
                           <Plus className="h-3.5 w-3.5" />
                           Bag
@@ -191,7 +192,7 @@ export function HomePage() {
                           type="button"
                           disabled={variant.stock_qty <= 0}
                           onClick={() => expressOrder(product, variant, 1)}
-                          className="inline-flex items-center gap-1 rounded-full bg-tamarind px-4 py-2 text-xs font-semibold text-cream transition hover:bg-terracotta cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                          className="inline-flex items-center justify-center gap-1 rounded-full bg-tamarind px-4 py-2.5 text-xs font-semibold text-cream transition active:scale-95 hover:bg-terracotta cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                         >
                           {variant.stock_qty > 0 ? 'Order Now' : 'Sold Out'}
                         </button>

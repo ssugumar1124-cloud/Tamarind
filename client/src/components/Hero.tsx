@@ -9,55 +9,55 @@ export function Hero({ variants = [] }: { variants?: ProductVariant[] }) {
       : '250g (₹169) • 500g (₹299) • 1kg (₹549)';
   return (
     <section className="relative overflow-hidden border-b border-sand bg-gradient-to-br from-cream via-sand/40 to-cream">
-      <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-20">
-        <div className="lg:col-span-7 space-y-6">
-          <h1 className="font-display text-4xl font-bold tracking-tight text-tamarind sm:text-5xl lg:text-6xl leading-[1.08]">
+      <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-8 sm:gap-10 sm:px-6 sm:py-12 lg:grid-cols-12 lg:px-8 lg:py-20">
+        <div className="lg:col-span-7 space-y-5 sm:space-y-6 animate-fade-up">
+          <h1 className="font-display text-3xl font-bold tracking-tight text-tamarind sm:text-5xl lg:text-6xl leading-[1.1]">
             Pure Sun-Cured{' '}
             <span className="text-terracotta italic">Seedless Tamarind</span>
           </h1>
 
-          <p className="max-w-xl text-base text-tamarind/75 sm:text-lg leading-relaxed">
+          <p className="max-w-xl text-sm text-tamarind/75 sm:text-lg leading-relaxed">
             Hand-deseeded heirloom tamarind aged naturally for rich tangy depth — zero
             preservatives, zero added salt, and zero husks. Available in{' '}
             <strong className="text-tamarind">250g, 500g &amp; 1kg</strong> fresh-sealed packs.
           </p>
 
-          <div className="flex flex-wrap items-center gap-3.5 pt-2">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 pt-1">
             <a
               href="#catalog"
-              className="inline-flex items-center gap-2 rounded-full bg-tamarind px-7 py-3.5 text-sm font-semibold text-cream shadow-md transition hover:bg-terracotta"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-tamarind px-7 py-3.5 text-sm font-semibold text-cream shadow-md transition active:scale-[0.98] hover:bg-terracotta"
             >
               Choose Your Pack (250g–1kg)
               <ArrowRight className="h-4 w-4" />
             </a>
             <Link
               to="/links"
-              className="inline-flex items-center gap-2 rounded-full border border-tamarind/20 bg-white px-6 py-3.5 text-sm font-semibold text-tamarind transition hover:border-terracotta hover:text-terracotta"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-tamarind/20 bg-white px-6 py-3.5 text-sm font-semibold text-tamarind transition active:scale-[0.98] hover:border-terracotta hover:text-terracotta"
             >
               <Instagram className="h-4 w-4 text-terracotta" />
               Instagram Bio Shop
             </Link>
           </div>
 
-          <div className="grid grid-cols-3 gap-4 border-t border-sand pt-6 max-w-lg">
-            <div className="flex items-center gap-2 text-xs font-medium text-tamarind/80">
+          <div className="grid grid-cols-3 gap-2 sm:gap-4 border-t border-sand pt-5 sm:pt-6 max-w-lg">
+            <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-medium text-tamarind/80">
               <Leaf className="h-4 w-4 shrink-0 text-cardamom" />
-              100% Seedless &amp; Pure
+              <span>100% Seedless</span>
             </div>
-            <div className="flex items-center gap-2 text-xs font-medium text-tamarind/80">
+            <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-medium text-tamarind/80">
               <ShieldCheck className="h-4 w-4 shrink-0 text-cardamom" />
-              Zero Preservatives
+              <span>Zero Preservatives</span>
             </div>
-            <div className="flex items-center gap-2 text-xs font-medium text-tamarind/80">
+            <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-medium text-tamarind/80">
               <Sparkles className="h-4 w-4 shrink-0 text-turmeric" />
-              250g • 500g • 1kg
+              <span>250g • 500g • 1kg</span>
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5">
+        <div className="lg:col-span-5 pb-6 sm:pb-0 animate-fade-up [animation-delay:120ms]">
           <div className="flex flex-col items-center justify-center">
-            <div className="relative w-full max-w-[320px] sm:max-w-[340px] shrink-0">
+            <div className="relative w-full max-w-[290px] sm:max-w-[340px] shrink-0 animate-float-slow">
               <div className="overflow-hidden rounded-3xl border border-sand bg-white p-2.5 shadow-xl">
                 <img
                   src="/images/tamarind/tamarind-combo-packs.jpg"

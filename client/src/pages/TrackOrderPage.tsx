@@ -45,7 +45,7 @@ function getOrderAndDeliverySummary(order: TrackedOrder) {
         orderTitle: 'Order Confirmed',
         orderDesc: 'Payment verified. Your order is queued for fresh packing.',
         deliveryTitle: 'Preparing for Dispatch',
-        deliveryDesc: 'Packing your fresh tamarind batch in Dharmapuri.',
+        deliveryDesc: 'Packing your fresh tamarind batch in Dindigul.',
         deliveryTone: 'bg-turmeric/10 border-turmeric/35 text-terracotta',
       };
     case 'packed':
@@ -59,7 +59,7 @@ function getOrderAndDeliverySummary(order: TrackedOrder) {
     case 'shipped':
       return {
         orderTitle: 'Shipped',
-        orderDesc: 'Your order has left our Dharmapuri dispatch hub.',
+        orderDesc: 'Your order has left our Dindigul dispatch hub.',
         deliveryTitle: courier ? `In Transit via ${courier}` : 'Out in Transit',
         deliveryDesc: 'On the way to your delivery address.',
         deliveryTone: 'bg-cardamom/10 border-cardamom/30 text-cardamom',

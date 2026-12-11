@@ -7,14 +7,17 @@ export interface DeliveryEstimate {
 }
 
 const FAST_TN_CITIES = new Set([
-  'dharmapuri',
+  'dindigul',
+  'palani',
+  'madurai',
+  'theni',
+  'karur',
+  'tiruchirappalli',
+  'trichy',
+  'coimbatore',
   'salem',
-  'krishnagiri',
-  'hosur',
   'erode',
-  'namakkal',
-  'vellore',
-  'tirupattur',
+  'dharmapuri',
 ]);
 
 const SOUTH_NEIGHBOR_STATES = new Set([

@@ -32,7 +32,7 @@ export function SocialProofSection({ product }: { product: Product }) {
       variant: product.variants?.[1],
     },
     {
-      label: 'Dharmapuri Sun-Cured',
+      label: 'Dindigul Sun-Cured',
       caption: 'Hand-Deseeded & Naturally Dried',
       image: '/images/tamarind/tamarind-sun-drying.jpg',
       variant: product.variants?.[1],

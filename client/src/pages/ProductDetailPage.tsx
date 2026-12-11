@@ -366,7 +366,7 @@ export function ProductDetailPage() {
                   <p className="text-tamarind/55 font-semibold uppercase tracking-wider text-[10px]">
                     Dispatch Hub
                   </p>
-                  <p className="mt-0.5 font-bold text-tamarind">Dharmapuri, Tamil Nadu</p>
+                  <p className="mt-0.5 font-bold text-tamarind">Dindigul, Tamil Nadu</p>
                 </div>
               </div>
             </div>

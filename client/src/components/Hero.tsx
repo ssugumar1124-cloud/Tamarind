@@ -9,13 +9,37 @@ export function Hero({ variants = [] }: { variants?: ProductVariant[] }) {
       : '250g (₹169) • 500g (₹299) • 1kg (₹549)';
   return (
     <section className="relative overflow-hidden border-b border-sand bg-gradient-to-br from-cream via-sand/40 to-cream">
-      <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-8 sm:gap-10 sm:px-6 sm:py-12 lg:grid-cols-12 lg:px-8 lg:py-20">
-        <div className="lg:col-span-7 space-y-5 sm:space-y-6 animate-fade-up">
-          <h1 className="font-display text-3xl font-bold tracking-tight text-tamarind sm:text-5xl lg:text-6xl leading-[1.1]">
-            Pure Sun-Cured{' '}
-            <span className="text-terracotta italic">Seedless Tamarind</span>
-          </h1>
+      <div className="mx-auto grid max-w-7xl items-center gap-6 px-4 py-7 sm:gap-8 sm:px-6 sm:py-12 lg:grid-cols-12 lg:gap-x-10 lg:gap-y-6 lg:px-8 lg:py-20">
+        <h1 className="lg:col-span-7 lg:row-start-1 lg:self-end font-display text-3xl font-bold tracking-tight text-tamarind sm:text-5xl lg:text-6xl leading-[1.1] animate-fade-up">
+          Pure Sun-Cured{' '}
+          <span className="text-terracotta italic">Seedless Tamarind</span>
+        </h1>
 
+        <div className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-2 pb-5 lg:pb-0 animate-fade-up [animation-delay:100ms]">
+          <div className="flex flex-col items-center justify-center">
+            <div className="relative w-full max-w-[290px] sm:max-w-[340px] shrink-0 animate-float-slow">
+              <div className="overflow-hidden rounded-3xl border border-sand bg-white p-2.5 shadow-xl">
+                <img
+                  src="/images/tamarind/tamarind-combo-packs.jpg"
+                  alt="Sindhuja Fin Seedless Tamarind 250g, 500g and 1kg Pouches"
+                  className="aspect-[3/4] w-full rounded-2xl bg-cream/40 object-contain"
+                />
+              </div>
+
+              <div className="absolute -bottom-5 left-2 right-2 sm:-left-4 sm:right-auto rounded-2xl border border-sand bg-white/95 p-3.5 shadow-lg backdrop-blur">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-cardamom">
+                  Fresh Harvest • IG Viral
+                </p>
+                <p className="font-display text-base font-bold text-tamarind">
+                  Sindhuja Fin Tamarind
+                </p>
+                <p className="text-xs text-tamarind/70">{priceLine}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="lg:col-span-7 lg:row-start-2 lg:self-start space-y-5 sm:space-y-6 animate-fade-up [animation-delay:140ms]">
           <p className="max-w-xl text-sm text-tamarind/75 sm:text-lg leading-relaxed">
             Hand-deseeded heirloom tamarind aged naturally for rich tangy depth — zero
             preservatives, zero added salt, and zero husks. Available in{' '}
@@ -51,30 +75,6 @@ export function Hero({ variants = [] }: { variants?: ProductVariant[] }) {
             <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-medium text-tamarind/80">
               <Sparkles className="h-4 w-4 shrink-0 text-turmeric" />
               <span>250g • 500g • 1kg</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="lg:col-span-5 pb-6 sm:pb-0 animate-fade-up [animation-delay:120ms]">
-          <div className="flex flex-col items-center justify-center">
-            <div className="relative w-full max-w-[290px] sm:max-w-[340px] shrink-0 animate-float-slow">
-              <div className="overflow-hidden rounded-3xl border border-sand bg-white p-2.5 shadow-xl">
-                <img
-                  src="/images/tamarind/tamarind-combo-packs.jpg"
-                  alt="Sindhuja Fin Seedless Tamarind 250g, 500g and 1kg Pouches"
-                  className="aspect-[3/4] w-full rounded-2xl bg-cream/40 object-contain"
-                />
-              </div>
-
-              <div className="absolute -bottom-5 left-2 right-2 sm:-left-4 sm:right-auto rounded-2xl border border-sand bg-white/95 p-3.5 shadow-lg backdrop-blur">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-cardamom">
-                  Fresh Harvest • IG Viral
-                </p>
-                <p className="font-display text-base font-bold text-tamarind">
-                  Sindhuja Fin Tamarind
-                </p>
-                <p className="text-xs text-tamarind/70">{priceLine}</p>
-              </div>
             </div>
           </div>
         </div>

@@ -62,7 +62,7 @@ const POLICIES: Record<Exclude<PolicySlug, 'contact'>, { title: string; updated:
       },
       {
         heading: '3. Delivery Duration by Region',
-        body: 'Dharmapuri, Salem, Krishnagiri, Erode, Hosur & Vellore: 1–2 business days • Rest of Tamil Nadu & Puducherry: 2–4 business days • Karnataka, Kerala, Andhra Pradesh & Telangana: 3–5 business days • Rest of India: 5–7 business days.',
+        body: 'Dindigul, Madurai, Theni, Karur, Tiruchirappalli & Coimbatore: 1–2 business days • Rest of Tamil Nadu & Puducherry: 2–4 business days • Karnataka, Kerala, Andhra Pradesh & Telangana: 3–5 business days • Rest of India: 5–7 business days.',
       },
     ],
   },
@@ -146,7 +146,7 @@ export function PolicyPage({ type }: { type: PolicySlug }) {
                   Dispatch &amp; Sourcing Location
                 </p>
                 <p className="text-tamarind/80">
-                  {BRAND_CONFIG.name}, Dharmapuri Collective, Tamil Nadu, India
+                  {BRAND_CONFIG.name}, Dindigul, Tamil Nadu, India
                 </p>
               </div>
             </div>

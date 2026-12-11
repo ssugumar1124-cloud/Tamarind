@@ -6,7 +6,7 @@ import { buildWhatsAppLink } from '../lib/whatsapp';
 const FAQS = [
   {
     q: 'Is Sindhuja Fin Tamarind 100% seedless and chemical-free?',
-    a: 'Yes. Every batch is harvested from heirloom Dharmapuri trees, naturally sun-cured without sulfur bleaching or chemical ripening, and hand-deseeded with zero added salt or preservatives.',
+    a: 'Yes. Every batch is harvested from heirloom Dindigul trees, naturally sun-cured without sulfur bleaching or chemical ripening, and hand-deseeded with zero added salt or preservatives.',
   },
   {
     q: 'How long does it stay fresh and how should I store it?',
@@ -14,11 +14,11 @@ const FAQS = [
   },
   {
     q: 'How many days does delivery take & is shipping free?',
-    a: 'Dharmapuri & nearby districts arrive in 1–2 business days, Rest of Tamil Nadu & Puducherry in 2–4 days, South India in 3–5 days, and Rest of India in 5–7 days. Shipping is FREE on prepaid orders of ₹799+ (otherwise flat ₹69).',
+    a: 'Dindigul & nearby districts arrive in 1–2 business days, Rest of Tamil Nadu & Puducherry in 2–4 days, South India in 3–5 days, and Rest of India in 5–7 days. Shipping is FREE on prepaid orders of ₹799+ (otherwise flat ₹69).',
   },
   {
     q: 'Why do you only accept Prepaid Online Payments (No COD)?',
-    a: 'As an artisanal organic food brand, prepaid checkout helps us dispatch fresh batches directly from Dharmapuri without courier return delays or extra COD handling fees.',
+    a: 'As an artisanal organic food brand, prepaid checkout helps us dispatch fresh batches directly from Dindigul without courier return delays or extra COD handling fees.',
   },
   {
     q: 'Can I track my order after paying?',

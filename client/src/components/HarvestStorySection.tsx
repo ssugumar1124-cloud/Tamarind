@@ -3,8 +3,8 @@ import { CheckCircle2, Leaf, Sun, Sparkles } from 'lucide-react';
 const JOURNEY_STEPS = [
   {
     step: '01',
-    title: 'Heirloom Dharmapuri Orchards',
-    desc: 'Harvested from mature, naturally grown tamarind trees in Dharmapuri without chemical ripening sprays.',
+    title: 'Heirloom Dindigul Orchards',
+    desc: 'Harvested from mature, naturally grown tamarind trees in Dindigul without chemical ripening sprays.',
     image: '/images/tamarind/tamarind-tree-orchard.jpg',
     icon: Leaf,
   },
@@ -43,7 +43,7 @@ export function HarvestStorySection() {
             How Our Seedless Tamarind Is Crafted
           </h2>
           <p className="mt-2 text-sm text-tamarind/70 leading-relaxed">
-            From Dharmapuri orchards to your kitchen pantry — 4 careful steps with zero shortcuts,
+            From Dindigul orchards to your kitchen pantry — 4 careful steps with zero shortcuts,
             zero sulfur bleaching, and zero artificial color.
           </p>
         </div>

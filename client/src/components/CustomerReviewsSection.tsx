@@ -47,7 +47,7 @@ const REVIEWS = [
     pack: '1kg Family Pack',
     rating: 5,
     quote:
-      'Pure Dharmapuri harvest quality. Resealable pouch keeps the tamarind fresh even after opening.',
+      'Pure Dindigul harvest quality. Resealable pouch keeps the tamarind fresh even after opening.',
   },
 ];
 

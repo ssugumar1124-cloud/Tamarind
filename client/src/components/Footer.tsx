@@ -12,7 +12,7 @@ export function Footer() {
         <div className="md:col-span-2 space-y-3">
           <p className="font-display text-2xl font-bold text-turmeric">{BRAND_CONFIG.name}</p>
           <p className="max-w-md text-sm text-cream/75 leading-relaxed">
-            Pure sun-cured, hand-deseeded heirloom tamarind from Dharmapuri, Tamil Nadu — packed
+            Pure sun-cured, hand-deseeded heirloom tamarind from Dindigul, Tamil Nadu — packed
             fresh in 250g, 500g, and 1kg airtight pouches with zero preservatives and zero added
             salt.
           </p>
@@ -80,7 +80,7 @@ export function Footer() {
       </div>
 
       <div className="border-t border-white/10 px-4 pt-4 pb-24 md:pb-4 text-center text-xs text-cream/65">
-        © {new Date().getFullYear()} {BRAND_CONFIG.name} • 100% Pure Sun-Cured Seedless Tamarind (Dharmapuri, Tamil Nadu)
+        © {new Date().getFullYear()} {BRAND_CONFIG.name} • 100% Pure Sun-Cured Seedless Tamarind (Dindigul, Tamil Nadu)
       </div>
     </footer>
   );

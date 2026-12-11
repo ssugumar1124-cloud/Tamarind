@@ -54,7 +54,7 @@ export function HomePage() {
               Pure Seedless Tamarind — 250g, 500g &amp; 1kg
             </h2>
             <p className="mt-1.5 text-sm text-tamarind/70">
-              Hand-cleaned, sun-cured Dharmapuri tamarind packed fresh for everyday cooking.
+              Hand-cleaned, sun-cured Dindigul tamarind packed fresh for everyday cooking.
             </p>
           </div>
 

@@ -10,19 +10,19 @@ export function SocialProofSection({ product }: { product: Product }) {
     {
       label: '250g Starter Pack',
       caption: 'Perfect for Everyday Rasam & Sambar',
-      image: '/images/tamarind/tamarind-art-terracotta.jpg',
+      image: '/images/tamarind/tamarind-cooking-sambar.jpg',
       variant: product.variants?.[0],
     },
     {
       label: '500g Most Popular',
       caption: 'Hand-Deseeded Dharmapuri Harvest',
-      image: '/images/tamarind/tamarind-pack-gold.jpg',
+      image: '/images/tamarind/tamarind-harvest-closeup.jpg',
       variant: product.variants?.[1],
     },
     {
       label: '1kg Family Value',
       caption: 'Stock Up for Puliyodarai & Chutneys',
-      image: '/images/tamarind/tamarind-art-maroon.jpg',
+      image: '/images/tamarind/tamarind-1kg-pouch.jpg',
       variant: product.variants?.[2],
     },
   ];
@@ -55,12 +55,12 @@ export function SocialProofSection({ product }: { product: Product }) {
             <Link
               key={card.label}
               to={`/product/${product.slug}?variant=${encodeURIComponent(card.variant?.sku ?? product.sku)}&utm_source=instagram&utm_medium=reel_showcase`}
-              className="group relative overflow-hidden rounded-2xl border border-sand bg-cream aspect-[4/5]"
+              className="group relative overflow-hidden rounded-2xl border border-sand bg-cream aspect-[3/4]"
             >
               <img
                 src={card.image}
                 alt={`${product.name} ${card.label}`}
-                className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                className="h-full w-full object-contain transition duration-500 group-hover:scale-[1.03]"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-tamarind/90 via-tamarind/20 to-transparent" />
 

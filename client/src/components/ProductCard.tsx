@@ -14,12 +14,12 @@ export function ProductCard({ product }: { product: Product }) {
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-sand bg-white shadow-xs transition duration-200 hover:-translate-y-0.5 hover:shadow-lg">
-      <Link to={`/product/${product.slug}`} className="relative block aspect-[4/3] overflow-hidden bg-sand/40">
+      <Link to={`/product/${product.slug}`} className="relative block aspect-[3/4] overflow-hidden bg-cream/50 p-2">
         <img
           src={product.image_url}
           alt={product.name}
           loading="lazy"
-          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+          className="h-full w-full rounded-xl object-contain transition duration-500 group-hover:scale-[1.03]"
         />
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           {product.is_reel_featured && (

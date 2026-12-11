@@ -81,7 +81,7 @@ export function CartDrawer({ onProceedCheckout }: CartDrawerProps) {
                 <img
                   src={product.image_url}
                   alt={`${product.name} ${variant.label}`}
-                  className="h-20 w-20 shrink-0 rounded-lg object-cover"
+                  className="h-24 w-18 shrink-0 rounded-lg border border-sand/60 bg-cream/50 object-contain p-0.5"
                 />
                 <div className="flex flex-1 flex-col justify-between">
                   <div className="flex items-start justify-between gap-2">

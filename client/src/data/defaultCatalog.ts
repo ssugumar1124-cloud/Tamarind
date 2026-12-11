@@ -23,10 +23,13 @@ export const DEFAULT_TAMARIND_PRODUCT: Product = {
   image_url: '/images/tamarind/tamarind-pack-gold.jpg',
   gallery_urls: [
     '/images/tamarind/tamarind-pack-gold.jpg',
+    '/images/tamarind/tamarind-250g-pouch.jpg',
+    '/images/tamarind/tamarind-1kg-pouch.jpg',
+    '/images/tamarind/tamarind-harvest-closeup.jpg',
+    '/images/tamarind/tamarind-cooking-sambar.jpg',
     '/images/tamarind/tamarind-label-green.jpg',
     '/images/tamarind/tamarind-art-terracotta.jpg',
     '/images/tamarind/tamarind-art-maroon.jpg',
-    '/images/tamarind/tamarind-art-maroon-2.jpg',
   ],
   variants: [
     {
@@ -72,7 +75,7 @@ export const DEFAULT_SOCIAL_LINKS: SocialLinkItem[] = [
       '/product/organic-seedless-tamarind?variant=TAM-250G&utm_source=instagram&utm_medium=bio_link&utm_campaign=tamarind_250g',
     platform: 'instagram',
     product_slug: 'organic-seedless-tamarind',
-    image_url: '/images/tamarind/tamarind-label-green.jpg',
+    image_url: '/images/tamarind/tamarind-250g-pouch.jpg',
     sort_order: 1,
   },
   {
@@ -96,7 +99,7 @@ export const DEFAULT_SOCIAL_LINKS: SocialLinkItem[] = [
       '/product/organic-seedless-tamarind?variant=TAM-1KG&utm_source=instagram&utm_medium=bio_link&utm_campaign=tamarind_1kg',
     platform: 'instagram',
     product_slug: 'organic-seedless-tamarind',
-    image_url: '/images/tamarind/tamarind-art-terracotta.jpg',
+    image_url: '/images/tamarind/tamarind-1kg-pouch.jpg',
     sort_order: 3,
   },
 ];

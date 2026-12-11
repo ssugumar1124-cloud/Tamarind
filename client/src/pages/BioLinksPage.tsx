@@ -119,7 +119,7 @@ export function BioLinksPage() {
               <img
                 src={item.image_url}
                 alt={item.title}
-                className="h-14 w-14 shrink-0 rounded-xl object-cover"
+                className="h-16 w-12 shrink-0 rounded-xl bg-white/90 object-contain p-0.5"
               />
               <div className="min-w-0 flex-1">
                 <span className="inline-block rounded-full bg-turmeric/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-turmeric">

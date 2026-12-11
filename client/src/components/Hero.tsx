@@ -63,7 +63,7 @@ export function Hero({ variants = [] }: { variants?: ProductVariant[] }) {
                 <img
                   src="/images/tamarind/tamarind-pack-gold.jpg"
                   alt="Sindhuja Fin Seedless Tamarind Stand-Up Pouch"
-                  className="aspect-[4/5] w-full rounded-2xl object-cover"
+                  className="aspect-[3/4] w-full rounded-2xl bg-cream/40 object-contain"
                 />
               </div>
 

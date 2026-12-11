@@ -84,9 +84,9 @@ export function HomePage() {
 
               const packImage =
                 variant.label === '250g'
-                  ? '/images/tamarind/tamarind-label-green.jpg'
+                  ? '/images/tamarind/tamarind-250g-pouch.jpg'
                   : variant.label === '1kg'
-                    ? '/images/tamarind/tamarind-art-terracotta.jpg'
+                    ? '/images/tamarind/tamarind-1kg-pouch.jpg'
                     : '/images/tamarind/tamarind-pack-gold.jpg';
 
               return (
@@ -98,12 +98,12 @@ export function HomePage() {
                 >
                   <Link
                     to={`/product/${product.slug}?variant=${encodeURIComponent(variant.sku)}`}
-                    className="relative block aspect-[4/3] overflow-hidden bg-sand/40"
+                    className="relative block aspect-[3/4] overflow-hidden bg-cream/50 p-2"
                   >
                     <img
                       src={packImage}
                       alt={`${product.name} ${variant.label}`}
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                      className="h-full w-full rounded-2xl object-contain transition duration-500 group-hover:scale-[1.03]"
                     />
                     <div className="absolute left-3.5 top-3.5 flex flex-wrap gap-1.5">
                       <span className="inline-flex items-center gap-1 rounded-full bg-tamarind/90 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-turmeric">

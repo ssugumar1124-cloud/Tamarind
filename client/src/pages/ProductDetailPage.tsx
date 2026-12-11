@@ -33,8 +33,8 @@ export function ProductDetailPage() {
   const requestedVariantSku = searchParams.get('variant');
 
   const packImageForSku = (sku?: string, fallback?: string) => {
-    if (sku === 'TAM-250G') return '/images/tamarind/tamarind-label-green.jpg';
-    if (sku === 'TAM-1KG') return '/images/tamarind/tamarind-art-terracotta.jpg';
+    if (sku === 'TAM-250G') return '/images/tamarind/tamarind-250g-pouch.jpg';
+    if (sku === 'TAM-1KG') return '/images/tamarind/tamarind-1kg-pouch.jpg';
     return fallback || '/images/tamarind/tamarind-pack-gold.jpg';
   };
 
@@ -160,12 +160,12 @@ export function ProductDetailPage() {
                 <img
                   src={activeImage || product.image_url}
                   alt={product.name}
-                  className="aspect-square w-full rounded-2xl object-cover"
+                  className="aspect-[3/4] max-h-[540px] w-full rounded-2xl bg-cream/40 object-contain"
                 />
               </div>
 
               {product.gallery_urls?.length > 0 && (
-                <div className="grid grid-cols-6 gap-2">
+                <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
                   {product.gallery_urls.map((imgUrl) => {
                     const isSelected = (activeImage || product.image_url) === imgUrl;
                     return (
@@ -180,7 +180,7 @@ export function ProductDetailPage() {
                         <img
                           src={imgUrl}
                           alt="Sindhuja Fin Tamarind pack view"
-                          className="aspect-square w-full object-cover"
+                          className="aspect-[3/4] w-full bg-cream/40 object-contain"
                         />
                       </button>
                     );

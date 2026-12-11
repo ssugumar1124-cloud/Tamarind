@@ -288,8 +288,8 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-tamarind/55 p-4 backdrop-blur-xs">
-      <div className="relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-sand bg-cream p-6 shadow-2xl sm:p-8">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-tamarind/55 p-0 sm:p-4 backdrop-blur-xs">
+      <div className="relative max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-sand bg-cream p-5 pb-7 shadow-2xl sm:p-8">
         <button
           type="button"
           onClick={() => {
@@ -616,7 +616,7 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
             </div>
 
             {/* Razorpay Secure Online Payment */}
-            <div className="flex items-center justify-between rounded-2xl border border-tamarind/20 bg-white p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-tamarind/20 bg-white p-3.5 sm:p-4">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-tamarind text-turmeric">
                   <CreditCard className="h-5 w-5" />

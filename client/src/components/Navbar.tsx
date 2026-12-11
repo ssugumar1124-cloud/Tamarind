@@ -1,4 +1,4 @@
-import { Instagram, Link2, Search, ShoppingBag, Sparkles } from 'lucide-react';
+import { Instagram, Search, ShoppingBag, Sparkles } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { BRAND_CONFIG } from '../config/brand';
 import { useCart } from '../context/CartContext';
@@ -29,17 +29,17 @@ export function Navbar({ searchQuery = '', onSearchChange }: NavbarProps) {
         </span>
       </div>
 
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-3.5 lg:px-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3.5 lg:px-8">
         {/* Brand */}
-        <Link to="/" className="flex items-center gap-2.5 group">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-tamarind text-turmeric shadow-sm transition-transform group-hover:scale-105">
-            <span className="font-display text-xl font-bold">{BRAND_CONFIG.shortMark}</span>
+        <Link to="/" className="flex items-center gap-2.5 group min-w-0">
+          <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-tamarind text-turmeric shadow-sm transition-transform group-hover:scale-105">
+            <span className="font-display text-lg sm:text-xl font-bold">{BRAND_CONFIG.shortMark}</span>
           </div>
-          <div>
-            <p className="font-display text-xl font-bold tracking-tight text-tamarind leading-none">
+          <div className="min-w-0">
+            <p className="truncate font-display text-lg sm:text-xl font-bold tracking-tight text-tamarind leading-none">
               {BRAND_CONFIG.name}
             </p>
-            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-tamarind/60">
+            <p className="truncate text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.16em] text-tamarind/60">
               {BRAND_CONFIG.tagline}
             </p>
           </div>
@@ -74,34 +74,46 @@ export function Navbar({ searchQuery = '', onSearchChange }: NavbarProps) {
             </div>
           )}
 
-          <Link
-            to="/track-order"
-            className="inline-flex h-9 items-center justify-center rounded-full border border-sand bg-white px-3 text-xs font-semibold text-tamarind transition active:scale-95 hover:border-turmeric md:hidden"
-          >
-            Track
-          </Link>
-
-          <Link
-            to="/links"
-            title="Instagram Link-in-Bio"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-sand bg-white text-tamarind transition active:scale-95 hover:border-turmeric md:hidden"
-          >
-            <Link2 className="h-4 w-4" />
-          </Link>
-
           <button
             type="button"
             onClick={openCart}
-            className="relative inline-flex items-center gap-2 rounded-full bg-tamarind px-3.5 py-2 sm:px-4 text-xs sm:text-sm font-semibold text-cream shadow-sm transition active:scale-95 hover:bg-terracotta cursor-pointer"
+            className="relative inline-flex shrink-0 items-center gap-2 rounded-full bg-tamarind px-3.5 py-2 sm:px-4 text-xs sm:text-sm font-semibold text-cream shadow-sm transition active:scale-95 hover:bg-terracotta cursor-pointer"
           >
             <ShoppingBag className="h-4 w-4" />
-            <span className="hidden sm:inline">Bag</span>
+            <span>Bag</span>
             <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-turmeric px-1.5 text-xs font-bold text-tamarind">
               {totalItems}
             </span>
           </button>
         </div>
       </div>
+
+      {/* Mobile quick navigation bar */}
+      <nav className="flex items-center justify-around border-t border-sand/80 bg-cream/95 px-2 py-1.5 text-xs font-semibold md:hidden">
+        <Link
+          to="/"
+          className={`rounded-full px-3 py-1 transition ${
+            location.pathname === '/' ? 'bg-tamarind text-cream' : 'text-tamarind/80'
+          }`}
+        >
+          Shop Packs
+        </Link>
+        <Link
+          to="/track-order"
+          className={`rounded-full px-3 py-1 transition ${
+            location.pathname === '/track-order' ? 'bg-tamarind text-cream' : 'text-tamarind/80'
+          }`}
+        >
+          Track Order
+        </Link>
+        <Link
+          to="/links"
+          className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-tamarind/80 hover:text-terracotta"
+        >
+          <Instagram className="h-3.5 w-3.5 text-terracotta" />
+          Bio Shop
+        </Link>
+      </nav>
     </header>
   );
 }

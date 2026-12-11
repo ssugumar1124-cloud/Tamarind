@@ -68,7 +68,7 @@ export function SocialProofSection({ product }: { product: Product }) {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
           {reelCards.map((card, idx) => (
             <Link
               key={card.label}
@@ -81,18 +81,20 @@ export function SocialProofSection({ product }: { product: Product }) {
                 alt={`${product.name} ${card.label}`}
                 className="h-full w-full object-contain transition duration-500 group-hover:scale-[1.03]"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-tamarind/90 via-tamarind/20 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-tamarind/90 via-tamarind/25 to-transparent" />
 
-              <div className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-tamarind shadow">
-                <Play className="h-4 w-4 fill-tamarind" />
+              <div className="absolute right-2.5 top-2.5 sm:right-3 sm:top-3 flex h-7 w-7 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-white/90 text-tamarind shadow">
+                <Play className="h-3.5 w-3.5 sm:h-4 sm:w-4 fill-tamarind" />
               </div>
 
-              <div className="absolute inset-x-0 bottom-0 p-5 text-cream">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-turmeric">
-                  Tap to Shop Reel
+              <div className="absolute inset-x-0 bottom-0 p-3 sm:p-5 text-cream">
+                <p className="text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-turmeric">
+                  Tap to Shop
                 </p>
-                <p className="font-display text-xl font-bold leading-snug">{card.label}</p>
-                <p className="mt-0.5 text-xs text-cream/85">
+                <p className="font-display text-sm sm:text-xl font-bold leading-snug">
+                  {card.label}
+                </p>
+                <p className="mt-0.5 line-clamp-2 text-[10px] sm:text-xs text-cream/85">
                   {card.caption} • ₹{card.variant?.price_inr ?? product.price_inr}
                 </p>
               </div>

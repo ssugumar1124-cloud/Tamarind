@@ -12,9 +12,9 @@ export function Footer() {
         <div className="md:col-span-2 space-y-3">
           <p className="font-display text-2xl font-bold text-turmeric">{BRAND_CONFIG.name}</p>
           <p className="max-w-md text-sm text-cream/75 leading-relaxed">
-            Single-origin heirloom spices, aged tamarind concentrates, and wood-pressed oils —
-            built for modern kitchens and connected across Instagram Shop, Google Shopping, and
-            WhatsApp Commerce.
+            Pure sun-cured, hand-deseeded heirloom tamarind from Dharmapuri, Tamil Nadu — packed
+            fresh in 250g, 500g, and 1kg airtight pouches with zero preservatives and zero added
+            salt.
           </p>
           <div className="flex items-center gap-3 pt-2">
             <a
@@ -79,8 +79,8 @@ export function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-white/10 px-4 py-4 text-center text-xs text-cream/55">
-        © {new Date().getFullYear()} {BRAND_CONFIG.name}. Powered by React, Tailwind CSS, Node.js &amp; Supabase.
+      <div className="border-t border-white/10 px-4 pt-4 pb-24 md:pb-4 text-center text-xs text-cream/65">
+        © {new Date().getFullYear()} {BRAND_CONFIG.name} • 100% Pure Sun-Cured Seedless Tamarind (Dharmapuri, Tamil Nadu)
       </div>
     </footer>
   );

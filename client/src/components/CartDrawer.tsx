@@ -1,7 +1,7 @@
 import { Lock, MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { resolveTamarindImage } from '../lib/images';
-import { getStoredUtm, trackCommerceEvent } from '../lib/analytics';
+import { trackCommerceEvent } from '../lib/analytics';
 import { buildCartWhatsAppShareUrl } from '../lib/whatsapp';
 
 interface CartDrawerProps {
@@ -22,8 +22,8 @@ export function CartDrawer({ onProceedCheckout }: CartDrawerProps) {
 
   if (!isCartOpen) return null;
 
-  const utm = getStoredUtm();
   const freeShippingRemaining = Math.max(0, 799 - subtotalInr);
+  const shippingProgressPct = Math.min(100, Math.round((subtotalInr / 799) * 100));
 
   const handleCheckoutClick = () => {
     trackCommerceEvent('InitiateCheckout', {
@@ -38,7 +38,7 @@ export function CartDrawer({ onProceedCheckout }: CartDrawerProps) {
     <div className="fixed inset-0 z-50 flex justify-end bg-tamarind/45 backdrop-blur-xs">
       <div className="flex h-full w-full max-w-md flex-col bg-cream shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-sand px-6 py-4">
+        <div className="flex items-center justify-between border-b border-sand px-4 sm:px-6 py-4">
           <div className="flex items-center gap-2.5">
             <ShoppingBag className="h-5 w-5 text-terracotta" />
             <h2 className="font-display text-xl font-bold text-tamarind">Your Pantry Bag</h2>
@@ -53,7 +53,7 @@ export function CartDrawer({ onProceedCheckout }: CartDrawerProps) {
         </div>
 
         {/* Free shipping progress */}
-        <div className="bg-sand/50 px-6 py-2.5 text-xs font-medium text-tamarind">
+        <div className="bg-sand/50 px-4 sm:px-6 py-2.5 text-xs font-medium text-tamarind space-y-1.5">
           {freeShippingRemaining > 0 ? (
             <span>Add ₹{freeShippingRemaining} more for FREE pan-India shipping!</span>
           ) : (
@@ -61,16 +61,22 @@ export function CartDrawer({ onProceedCheckout }: CartDrawerProps) {
               ✓ Unlocked FREE pan-India shipping!
             </span>
           )}
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white">
+            <div
+              style={{ width: `${shippingProgressPct}%` }}
+              className="h-full rounded-full bg-cardamom transition-all duration-300"
+            />
+          </div>
         </div>
 
         {/* Items */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-4">
           {items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center py-12">
               <ShoppingBag className="h-12 w-12 text-tamarind/25 mb-3" />
               <p className="font-display text-lg font-semibold text-tamarind">Your bag is empty</p>
               <p className="mt-1 text-sm text-tamarind/60 max-w-xs">
-                Explore our aged tamarind pastes, single-origin spices, and wood-pressed oils.
+                Add our 250g, 500g, or 1kg fresh-sealed seedless tamarind packs to start your order.
               </p>
             </div>
           ) : (
@@ -132,14 +138,7 @@ export function CartDrawer({ onProceedCheckout }: CartDrawerProps) {
 
         {/* Footer */}
         {items.length > 0 && (
-          <div className="border-t border-sand bg-white px-6 py-5 space-y-3.5">
-            {utm?.utm_source && (
-              <div className="rounded-lg bg-turmeric/10 px-3 py-1.5 text-[11px] font-medium text-tamarind">
-                Channel attribution active:{' '}
-                <span className="font-bold uppercase">{utm.utm_source}</span>
-                {utm.utm_medium ? ` / ${utm.utm_medium}` : ''}
-              </div>
-            )}
+          <div className="border-t border-sand bg-white px-4 sm:px-6 py-5 space-y-3.5">
 
             <div className="space-y-1.5 text-sm">
               <div className="flex justify-between text-tamarind/70">

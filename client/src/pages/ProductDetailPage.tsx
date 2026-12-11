@@ -158,11 +158,11 @@ export function ProductDetailPage() {
         ) : (
           <div className="grid gap-10 lg:grid-cols-12">
             <div className="lg:col-span-6 space-y-3">
-              <div className="overflow-hidden rounded-3xl border border-sand bg-white p-2 shadow-sm">
+              <div className="mx-auto max-w-[340px] lg:max-w-none overflow-hidden rounded-3xl border border-sand bg-white p-2 shadow-sm">
                 <img
                   src={activeImage || product.image_url}
                   alt={product.name}
-                  className="aspect-[3/4] max-h-[540px] w-full rounded-2xl bg-cream/40 object-contain"
+                  className="aspect-[3/4] lg:max-h-[540px] w-full rounded-2xl bg-cream/40 object-contain"
                 />
               </div>
             </div>
@@ -241,22 +241,34 @@ export function ProductDetailPage() {
               </div>
 
               {/* Quantity + Add to bag */}
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <div className="inline-flex items-center rounded-full border border-sand bg-white px-2 py-1">
+              <div className="space-y-3 pt-2">
+                <div className="flex items-center gap-3">
+                  <div className="inline-flex items-center rounded-full border border-sand bg-white px-2 py-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setQty((q) => Math.max(1, q - 1))}
+                      className="px-3 py-1 text-base font-bold text-tamarind cursor-pointer"
+                    >
+                      −
+                    </button>
+                    <span className="px-3 text-sm font-bold">{qty}</span>
+                    <button
+                      type="button"
+                      onClick={() => setQty((q) => Math.min(activeStock, q + 1))}
+                      className="px-3 py-1 text-base font-bold text-tamarind cursor-pointer"
+                    >
+                      +
+                    </button>
+                  </div>
+
                   <button
                     type="button"
-                    onClick={() => setQty((q) => Math.max(1, q - 1))}
-                    className="px-3 py-1 text-base font-bold text-tamarind cursor-pointer"
+                    disabled={activeStock <= 0}
+                    onClick={() => addItem(product, selectedVariant ?? undefined, qty)}
+                    className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-full border border-tamarind/25 bg-white px-5 py-3.5 text-sm font-semibold text-tamarind transition active:scale-95 hover:border-terracotta hover:text-terracotta cursor-pointer disabled:opacity-45"
                   >
-                    −
-                  </button>
-                  <span className="px-3 text-sm font-bold">{qty}</span>
-                  <button
-                    type="button"
-                    onClick={() => setQty((q) => Math.min(activeStock, q + 1))}
-                    className="px-3 py-1 text-base font-bold text-tamarind cursor-pointer"
-                  >
-                    +
+                    <ShoppingBag className="h-4 w-4" />
+                    Add to Bag
                   </button>
                 </div>
 
@@ -264,19 +276,9 @@ export function ProductDetailPage() {
                   type="button"
                   disabled={activeStock <= 0}
                   onClick={() => expressOrder(product, selectedVariant ?? undefined, qty)}
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-tamarind px-6 py-3.5 text-sm font-semibold text-cream shadow-md transition hover:bg-terracotta cursor-pointer disabled:opacity-45"
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-tamarind px-6 py-4 text-sm font-semibold text-cream shadow-md transition active:scale-[0.99] hover:bg-terracotta cursor-pointer disabled:opacity-45"
                 >
-                  Order Now • ₹{activePrice * qty}
-                </button>
-
-                <button
-                  type="button"
-                  disabled={activeStock <= 0}
-                  onClick={() => addItem(product, selectedVariant ?? undefined, qty)}
-                  className="inline-flex items-center justify-center gap-2 rounded-full border border-tamarind/25 bg-white px-5 py-3.5 text-sm font-semibold text-tamarind transition hover:border-terracotta hover:text-terracotta cursor-pointer disabled:opacity-45"
-                >
-                  <ShoppingBag className="h-4 w-4" />
-                  Add to Bag
+                  {activeStock > 0 ? `Order Now • ₹${activePrice * qty}` : 'Out of Stock'}
                 </button>
               </div>
 
@@ -374,6 +376,28 @@ export function ProductDetailPage() {
 
       <CustomerReviewsSection />
       <FaqSection />
+
+      {/* Mobile Sticky Bottom Quick-Order Bar */}
+      {!loading && product && (
+        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-sand bg-white/95 px-4 py-3 shadow-[0_-6px_20px_rgba(59,31,22,0.08)] backdrop-blur md:hidden">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-terracotta">
+              {activeWeight} Pack × {qty}
+            </p>
+            <p className="font-display text-lg font-bold text-tamarind leading-tight">
+              ₹{activePrice * qty}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={activeStock <= 0}
+            onClick={() => expressOrder(product, selectedVariant ?? undefined, qty)}
+            className="rounded-full bg-tamarind px-6 py-3 text-xs font-bold text-cream shadow transition active:scale-95 hover:bg-terracotta cursor-pointer disabled:opacity-45"
+          >
+            {activeStock > 0 ? 'Order Now →' : 'Sold Out'}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

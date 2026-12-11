@@ -143,39 +143,46 @@ export function BioLinksPage() {
               <Sparkles className="h-3.5 w-3.5" />
               1-Tap Express Order (Direct Checkout)
             </p>
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {tamarindProduct.variants.map((variant) => (
                 <div
                   key={variant.sku}
-                  className="flex flex-col rounded-2xl border border-white/10 bg-cream p-2.5 text-tamarind"
+                  className="flex sm:flex-col items-center sm:items-stretch gap-3 sm:gap-0 rounded-2xl border border-white/10 bg-cream p-3 text-tamarind"
                 >
-                  <div className="mb-2 overflow-hidden rounded-xl bg-white p-1">
+                  <div className="h-20 w-15 sm:h-auto sm:w-full shrink-0 sm:mb-2 overflow-hidden rounded-xl bg-white p-1">
                     <img
                       src={resolveTamarindImage(tamarindProduct.image_url, variant.sku)}
                       alt={`${tamarindProduct.name} ${variant.label}`}
-                      className="aspect-[3/4] w-full rounded-lg object-contain"
+                      className="h-full w-full sm:aspect-[3/4] rounded-lg object-contain"
                     />
                   </div>
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-extrabold">{variant.label}</p>
+                  <div className="min-w-0 flex-1 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-sm font-extrabold">{variant.label} Pack</p>
+                        <button
+                          type="button"
+                          onClick={() => addItem(tamarindProduct, variant, 1)}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-tamarind/25 text-tamarind hover:bg-sand cursor-pointer"
+                          title={`Add ${variant.label} to bag`}
+                          aria-label={`Add ${variant.label} to bag`}
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      <p className="text-[11px] text-tamarind/65 sm:hidden truncate">
+                        {variant.pack_subtitle}
+                      </p>
+                      <p className="text-sm font-bold text-terracotta mt-0.5">₹{variant.price_inr}</p>
+                    </div>
                     <button
                       type="button"
-                      onClick={() => addItem(tamarindProduct, variant, 1)}
-                      className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-tamarind/25 text-tamarind hover:bg-sand cursor-pointer"
-                      title={`Add ${variant.label} to bag`}
-                      aria-label={`Add ${variant.label} to bag`}
+                      onClick={() => expressOrder(tamarindProduct, variant, 1)}
+                      className="mt-2 sm:mt-2.5 w-full rounded-full bg-tamarind py-2 sm:py-1.5 text-xs sm:text-[11px] font-bold text-cream transition active:scale-95 hover:bg-terracotta cursor-pointer"
                     >
-                      <Plus className="h-3 w-3" />
+                      Order Now
                     </button>
                   </div>
-                  <p className="text-xs font-bold text-terracotta mt-0.5">₹{variant.price_inr}</p>
-                  <button
-                    type="button"
-                    onClick={() => expressOrder(tamarindProduct, variant, 1)}
-                    className="mt-2.5 w-full rounded-full bg-tamarind py-1.5 text-[11px] font-bold text-cream hover:bg-terracotta cursor-pointer"
-                  >
-                    Order Now
-                  </button>
                 </div>
               ))}
             </div>

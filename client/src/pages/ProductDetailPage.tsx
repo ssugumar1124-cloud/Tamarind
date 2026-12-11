@@ -35,7 +35,7 @@ export function ProductDetailPage() {
   const packImageForSku = (sku?: string, fallback?: string) => {
     if (sku === 'TAM-250G') return '/images/tamarind/tamarind-250g-pouch.jpg';
     if (sku === 'TAM-1KG') return '/images/tamarind/tamarind-1kg-pouch.jpg';
-    return fallback || '/images/tamarind/tamarind-pack-gold.jpg';
+    return fallback || '/images/tamarind/tamarind-500g-pouch.jpg';
   };
 
   useEffect(() => {
@@ -165,7 +165,7 @@ export function ProductDetailPage() {
               </div>
 
               {product.gallery_urls?.length > 0 && (
-                <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
+                <div className="grid grid-cols-5 gap-2">
                   {product.gallery_urls.map((imgUrl) => {
                     const isSelected = (activeImage || product.image_url) === imgUrl;
                     return (

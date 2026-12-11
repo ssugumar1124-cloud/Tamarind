@@ -87,7 +87,7 @@ export function HomePage() {
                   ? '/images/tamarind/tamarind-250g-pouch.jpg'
                   : variant.label === '1kg'
                     ? '/images/tamarind/tamarind-1kg-pouch.jpg'
-                    : '/images/tamarind/tamarind-pack-gold.jpg';
+                    : '/images/tamarind/tamarind-500g-pouch.jpg';
 
               return (
                 <article

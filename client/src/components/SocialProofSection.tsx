@@ -15,8 +15,8 @@ export function SocialProofSection({ product }: { product: Product }) {
     },
     {
       label: '500g Most Popular',
-      caption: 'Hand-Deseeded Dharmapuri Harvest',
-      image: '/images/tamarind/tamarind-harvest-closeup.jpg',
+      caption: 'Our Bestselling Daily Kitchen Pouch',
+      image: '/images/tamarind/tamarind-500g-pouch.jpg',
       variant: product.variants?.[1],
     },
     {
@@ -24,6 +24,24 @@ export function SocialProofSection({ product }: { product: Product }) {
       caption: 'Stock Up for Puliyodarai & Chutneys',
       image: '/images/tamarind/tamarind-1kg-pouch.jpg',
       variant: product.variants?.[2],
+    },
+    {
+      label: 'Temple Puliyodarai',
+      caption: 'Rich Tangy Tamarind Rice in Minutes',
+      image: '/images/tamarind/tamarind-puliyodarai-rice.jpg',
+      variant: product.variants?.[1],
+    },
+    {
+      label: 'Dharmapuri Sun-Cured',
+      caption: 'Hand-Deseeded & Naturally Dried',
+      image: '/images/tamarind/tamarind-sun-drying.jpg',
+      variant: product.variants?.[1],
+    },
+    {
+      label: 'Tangy Imli Chutney',
+      caption: 'Silky Pulp for Chaat & Marinades',
+      image: '/images/tamarind/tamarind-chutney-dip.jpg',
+      variant: product.variants?.[0],
     },
   ];
 

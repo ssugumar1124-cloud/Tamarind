@@ -5,6 +5,7 @@ import { BRAND_CONFIG } from '../config/brand';
 import { useCart } from '../context/CartContext';
 import { DEFAULT_SOCIAL_LINKS, DEFAULT_TAMARIND_PRODUCT } from '../data/defaultCatalog';
 import { api } from '../lib/api';
+import { resolveTamarindImage } from '../lib/images';
 import { buildWhatsAppLink } from '../lib/whatsapp';
 import type { Product, SocialLinkItem } from '../types';
 
@@ -117,9 +118,9 @@ export function BioLinksPage() {
               className="flex items-center gap-3.5 rounded-2xl border border-white/10 bg-white/10 p-3 backdrop-blur transition hover:bg-white/15"
             >
               <img
-                src={item.image_url}
+                src={resolveTamarindImage(item.image_url, item.target_url)}
                 alt={item.title}
-                className="h-16 w-12 shrink-0 rounded-xl bg-white/90 object-contain p-0.5"
+                className="h-20 w-[60px] shrink-0 rounded-xl bg-white/95 object-contain p-0.5 shadow-xs"
               />
               <div className="min-w-0 flex-1">
                 <span className="inline-block rounded-full bg-turmeric/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-turmeric">
@@ -146,8 +147,15 @@ export function BioLinksPage() {
               {tamarindProduct.variants.map((variant) => (
                 <div
                   key={variant.sku}
-                  className="flex flex-col rounded-2xl border border-white/10 bg-cream p-3 text-tamarind"
+                  className="flex flex-col rounded-2xl border border-white/10 bg-cream p-2.5 text-tamarind"
                 >
+                  <div className="mb-2 overflow-hidden rounded-xl bg-white p-1">
+                    <img
+                      src={resolveTamarindImage(tamarindProduct.image_url, variant.sku)}
+                      alt={`${tamarindProduct.name} ${variant.label}`}
+                      className="aspect-[3/4] w-full rounded-lg object-contain"
+                    />
+                  </div>
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-extrabold">{variant.label}</p>
                     <button

@@ -1,5 +1,6 @@
 import { Lock, MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { resolveTamarindImage } from '../lib/images';
 import { getStoredUtm, trackCommerceEvent } from '../lib/analytics';
 import { buildCartWhatsAppShareUrl } from '../lib/whatsapp';
 
@@ -79,7 +80,7 @@ export function CartDrawer({ onProceedCheckout }: CartDrawerProps) {
                 className="flex gap-3.5 rounded-xl border border-sand bg-white p-3"
               >
                 <img
-                  src={product.image_url}
+                  src={resolveTamarindImage(product.image_url, variant.sku)}
                   alt={`${product.name} ${variant.label}`}
                   className="h-24 w-18 shrink-0 rounded-lg border border-sand/60 bg-cream/50 object-contain p-0.5"
                 />

@@ -34,7 +34,7 @@ const envSchema = z.object({
   NOTIFY_FROM_EMAIL: z.string().optional().default(''),
   NOTIFY_OWNER_EMAIL: z.string().optional().default(''),
   INSTAGRAM_HANDLE: z.string().optional().default('tamarind.organics'),
-  ADMIN_ACCESS_KEY: z.string().optional().default('sugu'),
+  ADMIN_ACCESS_KEY: z.string().optional().default('Sugumar'),
 });
 
 const parsed = envSchema.safeParse(process.env);

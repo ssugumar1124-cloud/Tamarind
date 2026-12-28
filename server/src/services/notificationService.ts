@@ -62,10 +62,13 @@ let cachedTransporter: Transporter | null = null;
 function getSmtpTransporter(): Transporter | null {
   if (!env.SMTP_USER || !env.SMTP_PASS) return null;
   if (!cachedTransporter) {
+    const port = env.SMTP_PORT || 465;
     cachedTransporter = nodemailer.createTransport({
       host: env.SMTP_HOST || 'smtp.gmail.com',
-      port: env.SMTP_PORT || 465,
-      secure: (env.SMTP_PORT || 465) === 465,
+      port,
+      secure: port === 465,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
       auth: {
         user: env.SMTP_USER,
         pass: env.SMTP_PASS,
@@ -91,7 +94,7 @@ async function sendEmail(to: string, subject: string, html: string): Promise<boo
       return true;
     } catch (err) {
       console.warn('[Notify:SMTP] Error sending email:', err);
-      return false;
+      // Fall through to Resend API if configured
     }
   }
 

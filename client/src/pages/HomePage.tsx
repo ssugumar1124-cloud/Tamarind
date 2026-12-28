@@ -8,6 +8,7 @@ import { Hero } from '../components/Hero';
 import { Navbar } from '../components/Navbar';
 import { RecipeIdeasSection } from '../components/RecipeIdeasSection';
 import { SocialProofSection } from '../components/SocialProofSection';
+import { BRAND_CONFIG } from '../config/brand';
 import { useCart } from '../context/CartContext';
 import { DEFAULT_TAMARIND_PRODUCT } from '../data/defaultCatalog';
 import { api } from '../lib/api';
@@ -225,7 +226,7 @@ export function HomePage() {
             <h3 className="font-display text-lg font-bold text-tamarind">Airtight Freshness Seal</h3>
             <p className="text-xs leading-relaxed text-tamarind/70">
               Hygienically packed to stay soft and aromatic for up to 12 months in your kitchen
-              pantry.
+              pantry. FSSAI Lic. No: <strong className="text-tamarind">{BRAND_CONFIG.fssaiNumber}</strong>.
             </p>
           </div>
         </section>

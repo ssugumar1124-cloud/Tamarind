@@ -16,6 +16,9 @@ export function Footer() {
             fresh in 250g, 500g, and 1kg airtight pouches with zero preservatives and zero added
             salt.
           </p>
+          <p className="inline-block rounded-full border border-turmeric/40 bg-white/10 px-3 py-1 text-xs font-semibold text-turmeric">
+            FSSAI Lic. No: {BRAND_CONFIG.fssaiNumber}
+          </p>
           <div className="flex items-center gap-3 pt-2">
             <a
               href={`https://instagram.com/${igHandle}`}
@@ -80,7 +83,7 @@ export function Footer() {
       </div>
 
       <div className="border-t border-white/10 px-4 pt-4 pb-24 md:pb-4 text-center text-xs text-cream/65">
-        © {new Date().getFullYear()} {BRAND_CONFIG.name} • 100% Pure Sun-Cured Seedless Tamarind (Dindigul, Tamil Nadu)
+        © {new Date().getFullYear()} {BRAND_CONFIG.name} • FSSAI Lic. No: {BRAND_CONFIG.fssaiNumber} • Dindigul, Tamil Nadu
       </div>
     </footer>
   );

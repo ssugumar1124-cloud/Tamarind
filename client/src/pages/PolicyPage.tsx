@@ -36,7 +36,7 @@ const POLICIES: Record<Exclude<PolicySlug, 'contact'>, { title: string; updated:
     sections: [
       {
         heading: '1. Store & Product Information',
-        body: `${BRAND_CONFIG.name} supplies sun-dried seedless tamarind in 250g, 500g, and 1kg packs. All prices are listed in Indian Rupees (INR) inclusive of applicable packaging charges.`,
+        body: `${BRAND_CONFIG.name} (FSSAI Lic. No: ${BRAND_CONFIG.fssaiNumber}) supplies sun-dried seedless tamarind in 250g, 500g, and 1kg packs. All prices are listed in Indian Rupees (INR) inclusive of applicable packaging charges.`,
       },
       {
         heading: '2. Prepaid Online Orders',
@@ -147,6 +147,9 @@ export function PolicyPage({ type }: { type: PolicySlug }) {
                 </p>
                 <p className="text-tamarind/80">
                   {BRAND_CONFIG.name}, Dindigul, Tamil Nadu, India
+                </p>
+                <p className="text-xs font-semibold text-cardamom">
+                  FSSAI License No: {BRAND_CONFIG.fssaiNumber}
                 </p>
               </div>
             </div>

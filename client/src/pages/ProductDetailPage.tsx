@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { CustomerReviewsSection } from '../components/CustomerReviewsSection';
 import { FaqSection } from '../components/FaqSection';
 import { Navbar } from '../components/Navbar';
+import { BRAND_CONFIG } from '../config/brand';
 import { useCart } from '../context/CartContext';
 import { DEFAULT_TAMARIND_PRODUCT } from '../data/defaultCatalog';
 import { trackCommerceEvent } from '../lib/analytics';
@@ -367,6 +368,12 @@ export function ProductDetailPage() {
                     Dispatch Hub
                   </p>
                   <p className="mt-0.5 font-bold text-tamarind">Dindigul, Tamil Nadu</p>
+                </div>
+                <div className="col-span-2 border-t border-sand/70 pt-2.5 flex items-center justify-between">
+                  <p className="text-tamarind/55 font-semibold uppercase tracking-wider text-[10px]">
+                    FSSAI License No.
+                  </p>
+                  <p className="font-mono font-bold text-cardamom">{BRAND_CONFIG.fssaiNumber}</p>
                 </div>
               </div>
             </div>

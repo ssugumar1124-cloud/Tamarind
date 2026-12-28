@@ -10,7 +10,7 @@ export const DEFAULT_TAMARIND_PRODUCT: Product = {
     'Harvested from heirloom trees in Dindigul, naturally sun-cured and hand-deseeded with zero preservatives, zero added salt, and zero artificial color. Rich, tangy depth for sambar, rasam, puliyodarai, chutneys, and marinades.',
   origin: 'Dindigul, Tamil Nadu',
   ingredients: '100% Organic Sun-Dried Seedless Tamarind (No Seeds, No Husk, No Preservatives)',
-  certifications: ['100% Seedless', 'Zero Preservatives', 'Sun-Cured', 'FSSAI Certified'],
+  certifications: ['100% Seedless', 'Zero Preservatives', 'Sun-Cured', 'FSSAI Lic. 22426050000330'],
   category_slug: 'tamarind',
   price_inr: 299,
   compare_at_price_inr: 360,

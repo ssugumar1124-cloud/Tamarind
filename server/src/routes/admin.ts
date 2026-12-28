@@ -4,7 +4,11 @@ import { env } from '../config/env.js';
 import { isSupabaseConfigured, supabaseAdmin } from '../config/supabase.js';
 import { FALLBACK_CATEGORIES, FALLBACK_PRODUCTS, FALLBACK_SOCIAL_LINKS } from '../data/fallbackCatalog.js';
 import { listProducts } from '../services/catalogService.js';
-import { notifyOrderStatusUpdated, type NotificationOrderPayload } from '../services/notificationService.js';
+import {
+  notifyOrderStatusUpdated,
+  sendTestEmail,
+  type NotificationOrderPayload,
+} from '../services/notificationService.js';
 
 export const adminRouter = Router();
 
@@ -383,6 +387,15 @@ adminRouter.patch('/social-links/:id', async (req, res, next) => {
     }
 
     res.json({ updated: true, social_link: data });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRouter.post('/test-email', async (_req, res, next) => {
+  try {
+    const result = await sendTestEmail();
+    res.status(result.sent ? 200 : 502).json(result);
   } catch (err) {
     next(err);
   }

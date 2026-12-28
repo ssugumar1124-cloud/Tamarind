@@ -321,3 +321,67 @@ export async function notifyOrderStatusUpdated(order: NotificationOrderPayload):
     sendWhatsAppWebhook(`order.${order.order_status}`, order, customerWhatsAppText),
   ]);
 }
+
+/**
+ * Send a diagnostic test email to the configured owner/SMTP address and return exact outcome.
+ */
+export async function sendTestEmail(): Promise<{
+  sent: boolean;
+  to: string;
+  provider: 'smtp' | 'resend' | 'none';
+  error?: string;
+}> {
+  const to = env.NOTIFY_OWNER_EMAIL || env.SMTP_USER;
+  if (!to) {
+    return { sent: false, to: '', provider: 'none', error: 'NOTIFY_OWNER_EMAIL and SMTP_USER are empty' };
+  }
+
+  const subject = `Test Email — ${env.BRAND_NAME}`;
+  const html = `<p>This is a live email test from <strong>${escapeHtml(env.BRAND_NAME)}</strong> (${escapeHtml(env.STORE_URL)}).</p>`;
+
+  const transporter = getSmtpTransporter();
+  let smtpError: string | undefined;
+  if (transporter) {
+    try {
+      await transporter.sendMail({
+        from: env.NOTIFY_FROM_EMAIL || `${env.BRAND_NAME} <${env.SMTP_USER}>`,
+        to,
+        subject,
+        html,
+      });
+      return { sent: true, to, provider: 'smtp' };
+    } catch (err) {
+      smtpError = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  if (env.RESEND_API_KEY) {
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${env.RESEND_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: env.NOTIFY_FROM_EMAIL || `${env.BRAND_NAME} <onboarding@resend.dev>`,
+          to: [to],
+          subject,
+          html,
+        }),
+      });
+      if (res.ok) return { sent: true, to, provider: 'resend' };
+      const errText = await res.text();
+      return { sent: false, to, provider: 'resend', error: `Resend ${res.status}: ${errText}` };
+    } catch (err) {
+      return { sent: false, to, provider: 'resend', error: err instanceof Error ? err.message : String(err) };
+    }
+  }
+
+  return {
+    sent: false,
+    to,
+    provider: transporter ? 'smtp' : 'none',
+    error: smtpError || 'No SMTP_USER/SMTP_PASS or RESEND_API_KEY configured',
+  };
+}

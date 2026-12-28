@@ -22,3 +22,14 @@ export function resolveTamarindImage(url?: string, skuOrUrl?: string): string {
   }
   return url || '/images/tamarind/tamarind-500g-pouch.jpg';
 }
+
+export function resolveTamarindBackImage(skuOrWeight?: string): string {
+  const hint = (skuOrWeight || '').toUpperCase();
+  if (hint.includes('250G')) {
+    return '/images/tamarind/tamarind-250g-back.jpg';
+  }
+  if (hint.includes('1KG')) {
+    return '/images/tamarind/tamarind-1kg-back.jpg';
+  }
+  return '/images/tamarind/tamarind-500g-back.jpg';
+}

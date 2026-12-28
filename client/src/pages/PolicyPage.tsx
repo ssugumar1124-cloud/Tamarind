@@ -136,7 +136,12 @@ export function PolicyPage({ type }: { type: PolicySlug }) {
                   <Mail className="h-4 w-4 text-terracotta" />
                   Support Email
                 </p>
-                <p className="text-tamarind/80">support@sindhujafintamarind.in</p>
+                <a
+                  href={`mailto:${BRAND_CONFIG.supportEmail}`}
+                  className="block text-tamarind/80 hover:text-terracotta underline decoration-sand underline-offset-4"
+                >
+                  {BRAND_CONFIG.supportEmail}
+                </a>
                 <p className="text-xs text-tamarind/60">Mon – Sat, 9:30 AM – 6:30 PM IST</p>
               </div>
 

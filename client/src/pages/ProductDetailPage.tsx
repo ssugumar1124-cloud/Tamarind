@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { CustomerReviewsSection } from '../components/CustomerReviewsSection';
 import { FaqSection } from '../components/FaqSection';
 import { Navbar } from '../components/Navbar';
+import { Pouch3DViewer } from '../components/Pouch3DViewer';
 import { BRAND_CONFIG } from '../config/brand';
 import { useCart } from '../context/CartContext';
 import { DEFAULT_TAMARIND_PRODUCT } from '../data/defaultCatalog';
@@ -159,11 +160,12 @@ export function ProductDetailPage() {
         ) : (
           <div className="grid gap-10 lg:grid-cols-12">
             <div className="lg:col-span-6 space-y-3">
-              <div className="mx-auto max-w-[340px] lg:max-w-none overflow-hidden rounded-3xl border border-sand bg-white p-2 shadow-sm">
-                <img
-                  src={activeImage || product.image_url}
+              <div className="mx-auto max-w-[340px] lg:max-w-none rounded-3xl border border-sand bg-white p-2.5 shadow-sm">
+                <Pouch3DViewer
+                  imageSrc={activeImage || product.image_url}
                   alt={product.name}
-                  className="aspect-[3/4] lg:max-h-[540px] w-full rounded-2xl bg-cream/40 object-contain"
+                  weightLabel={activeWeight}
+                  ingredients={product.ingredients}
                 />
               </div>
             </div>

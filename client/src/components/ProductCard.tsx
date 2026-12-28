@@ -35,6 +35,9 @@ export function ProductCard({ product }: { product: Product }) {
             </span>
           )}
         </div>
+        <div className="absolute bottom-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-cardamom shadow-sm border border-cardamom/20">
+          FSSAI: {BRAND_CONFIG.fssaiNumber}
+        </div>
       </Link>
 
       <div className="flex flex-1 flex-col p-5">

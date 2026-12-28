@@ -19,12 +19,15 @@ export function Hero({ variants = [] }: { variants?: ProductVariant[] }) {
         <div className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-2 pb-5 lg:pb-0 animate-fade-up [animation-delay:100ms]">
           <div className="flex flex-col items-center justify-center">
             <div className="relative w-full max-w-[290px] sm:max-w-[340px] shrink-0 animate-float-slow">
-              <div className="overflow-hidden rounded-3xl border border-sand bg-white p-2.5 shadow-xl">
+              <div className="relative overflow-hidden rounded-3xl border border-sand bg-white p-2.5 shadow-xl">
                 <img
                   src="/images/tamarind/tamarind-combo-packs.jpg"
                   alt="Sindhuja Fin Seedless Tamarind 250g, 500g and 1kg Pouches"
                   className="aspect-[3/4] w-full rounded-2xl bg-cream/40 object-contain"
                 />
+                <span className="absolute right-4 top-4 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold tracking-wide text-cardamom shadow-sm backdrop-blur border border-cardamom/20">
+                  FSSAI: {BRAND_CONFIG.fssaiNumber}
+                </span>
               </div>
 
               <div className="absolute -bottom-5 left-2 right-2 sm:-left-4 sm:right-auto rounded-2xl border border-sand bg-white/95 p-3.5 shadow-lg backdrop-blur">

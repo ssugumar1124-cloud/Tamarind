@@ -6,6 +6,7 @@ import { FaqSection } from '../components/FaqSection';
 import { HarvestStorySection } from '../components/HarvestStorySection';
 import { Hero } from '../components/Hero';
 import { Navbar } from '../components/Navbar';
+import { Pouch3DViewer } from '../components/Pouch3DViewer';
 import { RecipeIdeasSection } from '../components/RecipeIdeasSection';
 import { SocialProofSection } from '../components/SocialProofSection';
 import { BRAND_CONFIG } from '../config/brand';
@@ -96,30 +97,32 @@ export function HomePage() {
                     variant.is_default ? 'border-terracotta ring-2 ring-turmeric/35' : 'border-sand'
                   }`}
                 >
-                  <Link
-                    to={`/product/${product.slug}?variant=${encodeURIComponent(variant.sku)}`}
-                    className="relative block aspect-[3/4] overflow-hidden bg-cream/50 p-2"
-                  >
-                    <img
-                      src={packImage}
-                      alt={`${product.name} ${variant.label}`}
-                      className="h-full w-full rounded-2xl object-contain transition duration-500 group-hover:scale-[1.03]"
-                    />
-                    <div className="absolute left-3.5 top-3.5 flex flex-wrap gap-1.5">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-tamarind/90 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-turmeric">
-                        <Sparkles className="h-3 w-3" />
-                        {badgeText}
-                      </span>
-                      {discountPct && (
-                        <span className="rounded-full bg-terracotta px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-cream">
-                          Save {discountPct}%
+                  <div className="relative bg-cream/50 p-2.5">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
+                      <div className="flex flex-wrap gap-1.5">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-tamarind/90 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-turmeric">
+                          <Sparkles className="h-3 w-3" />
+                          {badgeText}
                         </span>
-                      )}
+                        {discountPct && (
+                          <span className="rounded-full bg-terracotta px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cream">
+                            Save {discountPct}%
+                          </span>
+                        )}
+                      </div>
+                      <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-extrabold text-tamarind shadow-2xs">
+                        {variant.label}
+                      </span>
                     </div>
-                    <div className="absolute bottom-3 right-3 rounded-full bg-white/95 px-3.5 py-1 text-sm font-extrabold text-tamarind shadow">
-                      {variant.label}
-                    </div>
-                  </Link>
+
+                    <Pouch3DViewer
+                      imageSrc={packImage}
+                      alt={`${product.name} ${variant.label}`}
+                      weightLabel={variant.label}
+                      ingredients={product.ingredients}
+                      compact
+                    />
+                  </div>
 
                   <div className="flex flex-1 flex-col p-6">
                     <div className="mb-1.5 flex items-center justify-between text-xs text-tamarind/60">

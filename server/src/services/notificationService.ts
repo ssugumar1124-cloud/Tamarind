@@ -1,3 +1,4 @@
+import nodemailer, { type Transporter } from 'nodemailer';
 import { env } from '../config/env.js';
 
 export interface NotificationOrderItem {
@@ -56,8 +57,46 @@ function formatItemsText(items?: NotificationOrderItem[]): string {
     .join('\n');
 }
 
-async function sendResendEmail(to: string, subject: string, html: string): Promise<boolean> {
-  if (!env.RESEND_API_KEY || !to) return false;
+let cachedTransporter: Transporter | null = null;
+
+function getSmtpTransporter(): Transporter | null {
+  if (!env.SMTP_USER || !env.SMTP_PASS) return null;
+  if (!cachedTransporter) {
+    cachedTransporter = nodemailer.createTransport({
+      host: env.SMTP_HOST || 'smtp.gmail.com',
+      port: env.SMTP_PORT || 465,
+      secure: (env.SMTP_PORT || 465) === 465,
+      auth: {
+        user: env.SMTP_USER,
+        pass: env.SMTP_PASS,
+      },
+    });
+  }
+  return cachedTransporter;
+}
+
+async function sendEmail(to: string, subject: string, html: string): Promise<boolean> {
+  if (!to) return false;
+
+  // 1. Direct SMTP from your own Gmail / Business Email (no third-party API key needed)
+  const transporter = getSmtpTransporter();
+  if (transporter) {
+    try {
+      await transporter.sendMail({
+        from: env.NOTIFY_FROM_EMAIL || `${env.BRAND_NAME} <${env.SMTP_USER}>`,
+        to,
+        subject,
+        html,
+      });
+      return true;
+    } catch (err) {
+      console.warn('[Notify:SMTP] Error sending email:', err);
+      return false;
+    }
+  }
+
+  // 2. Fallback to Resend API if configured
+  if (!env.RESEND_API_KEY) return false;
 
   try {
     const res = await fetch('https://api.resend.com/emails', {
@@ -218,15 +257,16 @@ export async function notifyOrderConfirmed(order: NotificationOrderPayload): Pro
     `📦 Delivery Status: Preparing for Dispatch (Dindigul)\n` +
     `Track live status: ${trackUrl}`;
 
+  const ownerEmail = env.NOTIFY_OWNER_EMAIL || env.SMTP_USER;
   const [emailCustomer, emailOwner, whatsappOwner, whatsappCustomer, webhook] = await Promise.all([
-    sendResendEmail(
+    sendEmail(
       order.customer_email,
       `Order Confirmed (${order.order_number}) — ${env.BRAND_NAME}`,
       customerHtml,
     ),
-    env.NOTIFY_OWNER_EMAIL
-      ? sendResendEmail(
-          env.NOTIFY_OWNER_EMAIL,
+    ownerEmail
+      ? sendEmail(
+          ownerEmail,
           `New Order ${order.order_number} (₹${order.total_inr}) — ${order.customer_name}`,
           ownerHtml,
         )
@@ -269,7 +309,7 @@ export async function notifyOrderStatusUpdated(order: NotificationOrderPayload):
   `;
 
   await Promise.all([
-    sendResendEmail(
+    sendEmail(
       order.customer_email,
       `Order ${order.order_number} is ${statusUpper} — ${env.BRAND_NAME}`,
       customerHtml,

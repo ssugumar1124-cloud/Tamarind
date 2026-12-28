@@ -83,10 +83,6 @@ export function SocialProofSection({ product }: { product: Product }) {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-tamarind/90 via-tamarind/25 to-transparent" />
 
-              <div className="absolute left-2.5 top-2.5 sm:left-3 sm:top-3 rounded-full bg-white/90 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-cardamom shadow">
-                FSSAI: {BRAND_CONFIG.fssaiNumber}
-              </div>
-
               <div className="absolute right-2.5 top-2.5 sm:right-3 sm:top-3 flex h-7 w-7 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-white/90 text-tamarind shadow">
                 <Play className="h-3.5 w-3.5 sm:h-4 sm:w-4 fill-tamarind" />
               </div>

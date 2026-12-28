@@ -4,6 +4,7 @@ import { env } from '../config/env.js';
 import { isSupabaseConfigured, supabaseAdmin } from '../config/supabase.js';
 import { FALLBACK_CATEGORIES, FALLBACK_PRODUCTS, FALLBACK_SOCIAL_LINKS } from '../data/fallbackCatalog.js';
 import { listProducts } from '../services/catalogService.js';
+import { notifyOrderStatusUpdated, type NotificationOrderPayload } from '../services/notificationService.js';
 
 export const adminRouter = Router();
 
@@ -174,12 +175,25 @@ adminRouter.patch('/orders/:orderNumber/status', async (req, res, next) => {
       .from('orders')
       .update(updatePayload)
       .eq('order_number', req.params.orderNumber)
-      .select('order_number, order_status, shipping_address')
+      .select('order_number, customer_name, customer_email, customer_phone, total_inr, order_status, payment_status, shipping_address')
       .single();
 
     if (error || !data) {
       res.status(404).json({ error: error?.message || 'Order not found' });
       return;
+    }
+
+    if (['packed', 'shipped', 'delivered', 'cancelled'].includes(data.order_status)) {
+      void notifyOrderStatusUpdated({
+        order_number: data.order_number,
+        customer_name: data.customer_name,
+        customer_email: data.customer_email,
+        customer_phone: data.customer_phone,
+        total_inr: Number(data.total_inr),
+        order_status: data.order_status,
+        payment_status: data.payment_status,
+        shipping_address: data.shipping_address as NotificationOrderPayload['shipping_address'],
+      });
     }
 
     res.json({ updated: true, order: data });

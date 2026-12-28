@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { env } from '../config/env.js';
 import { supabaseAdmin } from '../config/supabase.js';
 import { listProducts } from '../services/catalogService.js';
+import { notifyOrderConfirmed, type NotificationOrderPayload } from '../services/notificationService.js';
 
 export const ordersRouter = Router();
 
@@ -381,12 +382,53 @@ ordersRouter.post('/verify-payment', async (req, res, next) => {
         .eq('order_number', order_number);
     }
 
+    // Build payload from memory or Supabase and send Email + WhatsApp intimation
+    let notifyPayload: NotificationOrderPayload | null = memOrder
+      ? {
+          order_number: memOrder.order_number,
+          customer_name: memOrder.customer_name,
+          customer_email: memOrder.customer_email,
+          customer_phone: memOrder.customer_phone,
+          total_inr: memOrder.total_inr,
+          order_status: 'confirmed',
+          payment_status: 'paid',
+          shipping_address: memOrder.shipping_address,
+          items: memOrder.items,
+        }
+      : null;
+
+    if (!notifyPayload && supabaseAdmin) {
+      const { data: dbOrder } = await supabaseAdmin
+        .from('orders')
+        .select('order_number, customer_name, customer_email, customer_phone, total_inr, order_status, payment_status, shipping_address, order_items(product_name, variant_label, quantity, line_total_inr)')
+        .eq('order_number', order_number)
+        .maybeSingle();
+      if (dbOrder) {
+        notifyPayload = {
+          order_number: dbOrder.order_number,
+          customer_name: dbOrder.customer_name,
+          customer_email: dbOrder.customer_email,
+          customer_phone: dbOrder.customer_phone,
+          total_inr: Number(dbOrder.total_inr),
+          order_status: dbOrder.order_status,
+          payment_status: dbOrder.payment_status,
+          shipping_address: dbOrder.shipping_address as NotificationOrderPayload['shipping_address'],
+          items: (dbOrder.order_items as NotificationOrderPayload['items']) ?? [],
+        };
+      }
+    }
+
+    const notifications = notifyPayload
+      ? await notifyOrderConfirmed(notifyPayload)
+      : { email_customer: false, email_owner: false, whatsapp_owner: false, whatsapp_customer: false, webhook: false };
+
     res.json({
       verified: true,
       order_number,
       payment_status: 'paid',
       order_status: 'confirmed',
       mode: isSandboxOrder ? 'sandbox' : 'live',
+      notifications,
     });
   } catch (err) {
     next(err);
@@ -441,14 +483,30 @@ ordersRouter.post('/razorpay-webhook', async (req, res, next) => {
         }
 
         if (supabaseAdmin) {
-          await supabaseAdmin
+          const { data: updatedOrder } = await supabaseAdmin
             .from('orders')
             .update({
               payment_status: 'paid',
               ...(razorpayPaymentId ? { payment_id: razorpayPaymentId } : {}),
               order_status: 'confirmed',
             })
-            .eq('payment_order_id', razorpayOrderId);
+            .eq('payment_order_id', razorpayOrderId)
+            .select('order_number, customer_name, customer_email, customer_phone, total_inr, order_status, payment_status, shipping_address, order_items(product_name, variant_label, quantity, line_total_inr)')
+            .maybeSingle();
+
+          if (updatedOrder) {
+            void notifyOrderConfirmed({
+              order_number: updatedOrder.order_number,
+              customer_name: updatedOrder.customer_name,
+              customer_email: updatedOrder.customer_email,
+              customer_phone: updatedOrder.customer_phone,
+              total_inr: Number(updatedOrder.total_inr),
+              order_status: updatedOrder.order_status,
+              payment_status: updatedOrder.payment_status,
+              shipping_address: updatedOrder.shipping_address as NotificationOrderPayload['shipping_address'],
+              items: (updatedOrder.order_items as NotificationOrderPayload['items']) ?? [],
+            });
+          }
         }
       }
     } else if (eventName === 'payment.failed' && razorpayOrderId) {

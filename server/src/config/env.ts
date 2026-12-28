@@ -23,6 +23,12 @@ const envSchema = z.object({
   META_PIXEL_ID: z.string().optional().default(''),
   META_CONVERSIONS_API_TOKEN: z.string().optional().default(''),
   WHATSAPP_BUSINESS_NUMBER: z.string().optional().default('919876543210'),
+  WHATSAPP_CLOUD_TOKEN: z.string().optional().default(''),
+  WHATSAPP_PHONE_NUMBER_ID: z.string().optional().default(''),
+  WHATSAPP_WEBHOOK_URL: z.string().optional().default(''),
+  RESEND_API_KEY: z.string().optional().default(''),
+  NOTIFY_FROM_EMAIL: z.string().optional().default(''),
+  NOTIFY_OWNER_EMAIL: z.string().optional().default(''),
   INSTAGRAM_HANDLE: z.string().optional().default('tamarind.organics'),
   ADMIN_ACCESS_KEY: z.string().optional().default('sugu'),
 });

@@ -658,6 +658,9 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
             >
               {loading ? 'Processing Secure Payment...' : `Pay ₹${totalInr} with Razorpay`}
             </button>
+            <p className="text-center text-[11px] font-medium text-tamarind/60">
+              {BRAND_CONFIG.name} • FSSAI Lic. No: {BRAND_CONFIG.fssaiNumber}
+            </p>
           </form>
         )}
       </div>

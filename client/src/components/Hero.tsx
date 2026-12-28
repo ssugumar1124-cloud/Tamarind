@@ -1,5 +1,6 @@
 import { ArrowRight, Instagram, Leaf, ShieldCheck, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { BRAND_CONFIG } from '../config/brand';
 import type { ProductVariant } from '../types';
 
 export function Hero({ variants = [] }: { variants?: ProductVariant[] }) {
@@ -77,6 +78,11 @@ export function Hero({ variants = [] }: { variants?: ProductVariant[] }) {
               <span>250g • 500g • 1kg</span>
             </div>
           </div>
+
+          <p className="inline-flex items-center gap-1.5 rounded-full border border-cardamom/25 bg-cardamom/10 px-3 py-1 text-[11px] font-bold text-cardamom w-fit">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            FSSAI Lic. No: {BRAND_CONFIG.fssaiNumber}
+          </p>
         </div>
       </div>
     </section>

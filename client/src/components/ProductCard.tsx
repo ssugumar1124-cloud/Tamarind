@@ -1,5 +1,6 @@
 import { MapPin, MessageCircle, Plus, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { BRAND_CONFIG } from '../config/brand';
 import { useCart } from '../context/CartContext';
 import { buildProductWhatsAppUrl } from '../lib/whatsapp';
 import type { Product } from '../types';
@@ -51,14 +52,20 @@ export function ProductCard({ product }: { product: Product }) {
         <p className="mt-1 line-clamp-2 text-sm text-tamarind/70">{product.subtitle}</p>
 
         <div className="mt-3 flex flex-wrap gap-1.5">
-          {product.certifications.slice(0, 3).map((cert) => (
-            <span
-              key={cert}
-              className="rounded-md bg-cardamom/10 px-2 py-0.5 text-[11px] font-semibold text-cardamom"
-            >
-              {cert}
-            </span>
-          ))}
+          {product.certifications.slice(0, 4).map((cert) => {
+            const label =
+              cert === 'FSSAI Certified'
+                ? `FSSAI Lic. ${BRAND_CONFIG.fssaiNumber}`
+                : cert;
+            return (
+              <span
+                key={cert}
+                className="rounded-md bg-cardamom/10 px-2 py-0.5 text-[11px] font-semibold text-cardamom"
+              >
+                {label}
+              </span>
+            );
+          })}
         </div>
 
         <div className="mt-auto flex items-center justify-between gap-2 pt-5 border-t border-sand/80 mt-4">

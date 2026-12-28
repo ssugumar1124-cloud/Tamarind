@@ -235,7 +235,7 @@ export function ProductDetailPage() {
                       key={c}
                       className="rounded-md bg-cardamom/10 px-2.5 py-1 text-xs font-semibold text-cardamom"
                     >
-                      {c}
+                      {c === 'FSSAI Certified' ? `FSSAI Lic. ${BRAND_CONFIG.fssaiNumber}` : c}
                     </span>
                   ))}
                 </div>

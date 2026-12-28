@@ -79,7 +79,7 @@ export function Pouch3DViewer({
             />
             <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-tamarind/90 px-2.5 py-1 text-[10px] font-bold text-turmeric shadow">
               <RotateCw className="h-3 w-3" />
-              360° Back
+              Back
             </span>
           </div>
 
@@ -98,13 +98,13 @@ export function Pouch3DViewer({
             />
             <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-tamarind shadow">
               <RotateCw className="h-3 w-3 text-terracotta" />
-              360° Front
+              Front
             </span>
           </div>
         </div>
       </div>
 
-      {/* Clear Front / Back 360 Toggle Buttons */}
+      {/* Clear Front / Back Toggle Buttons */}
       <div className="flex items-center justify-center gap-1.5">
         <button
           type="button"
@@ -115,7 +115,7 @@ export function Pouch3DViewer({
               : 'border border-sand bg-white text-tamarind/70 hover:border-turmeric'
           }`}
         >
-          Front Cover
+          Front
         </button>
         <button
           type="button"
@@ -127,7 +127,7 @@ export function Pouch3DViewer({
           }`}
         >
           <RotateCw className="h-3 w-3" />
-          Back Cover
+          Back
         </button>
       </div>
     </div>

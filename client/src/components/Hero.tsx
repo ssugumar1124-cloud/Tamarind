@@ -1,7 +1,7 @@
 import { ArrowRight, Instagram, Leaf, ShieldCheck, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { BRAND_CONFIG } from '../config/brand';
 import type { ProductVariant } from '../types';
+import { FssaiBadge } from './FssaiBadge';
 
 export function Hero({ variants = [] }: { variants?: ProductVariant[] }) {
   const priceLine =
@@ -25,9 +25,7 @@ export function Hero({ variants = [] }: { variants?: ProductVariant[] }) {
                   alt="Sindhuja Fin Seedless Tamarind 250g, 500g and 1kg Pouches"
                   className="aspect-[3/4] w-full rounded-2xl bg-cream/40 object-contain"
                 />
-                <span className="absolute right-4 top-4 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold tracking-wide text-cardamom shadow-sm backdrop-blur border border-cardamom/20">
-                  FSSAI: {BRAND_CONFIG.fssaiNumber}
-                </span>
+                <FssaiBadge compact className="absolute right-4 top-4 backdrop-blur" />
               </div>
 
               <div className="absolute -bottom-5 left-2 right-2 sm:-left-4 sm:right-auto rounded-2xl border border-sand bg-white/95 p-3.5 shadow-lg backdrop-blur">
@@ -82,10 +80,7 @@ export function Hero({ variants = [] }: { variants?: ProductVariant[] }) {
             </div>
           </div>
 
-          <p className="inline-flex items-center gap-1.5 rounded-full border border-cardamom/25 bg-cardamom/10 px-3 py-1 text-[11px] font-bold text-cardamom w-fit">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            FSSAI Lic. No: {BRAND_CONFIG.fssaiNumber}
-          </p>
+          <FssaiBadge />
         </div>
       </div>
     </section>

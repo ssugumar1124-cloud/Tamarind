@@ -1,6 +1,7 @@
 import { RotateCw } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { resolveTamarindBackImage } from '../lib/images';
+import { FssaiBadge } from './FssaiBadge';
 
 interface Pouch3DViewerProps {
   imageSrc: string;
@@ -81,6 +82,7 @@ export function Pouch3DViewer({
               <RotateCw className="h-3 w-3" />
               Back
             </span>
+            <FssaiBadge compact className="absolute bottom-2.5 left-2.5 backdrop-blur" />
           </div>
 
           {/* BACK COVER IMAGE */}
@@ -100,6 +102,7 @@ export function Pouch3DViewer({
               <RotateCw className="h-3 w-3 text-terracotta" />
               Front
             </span>
+            <FssaiBadge compact className="absolute bottom-2.5 left-2.5 backdrop-blur" />
           </div>
         </div>
       </div>

@@ -2,6 +2,7 @@ import { Instagram, MessageCircle, Share2, Youtube } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BRAND_CONFIG } from '../config/brand';
 import { buildWhatsAppLink } from '../lib/whatsapp';
+import { FssaiBadge } from './FssaiBadge';
 
 export function Footer() {
   const igHandle = BRAND_CONFIG.instagramHandle;
@@ -16,9 +17,7 @@ export function Footer() {
             fresh in 250g, 500g, and 1kg airtight pouches with zero preservatives and zero added
             salt.
           </p>
-          <p className="inline-block rounded-full border border-turmeric/40 bg-white/10 px-3 py-1 text-xs font-semibold text-turmeric">
-            FSSAI Lic. No: {BRAND_CONFIG.fssaiNumber}
-          </p>
+          <FssaiBadge dark />
           <div className="flex items-center gap-3 pt-2">
             <a
               href={`https://instagram.com/${igHandle}`}

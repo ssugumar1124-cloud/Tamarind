@@ -4,6 +4,7 @@ import { BRAND_CONFIG } from '../config/brand';
 import { useCart } from '../context/CartContext';
 import { buildProductWhatsAppUrl } from '../lib/whatsapp';
 import type { Product } from '../types';
+import { FssaiBadge } from './FssaiBadge';
 
 export function ProductCard({ product }: { product: Product }) {
   const { addItem } = useCart();
@@ -35,9 +36,7 @@ export function ProductCard({ product }: { product: Product }) {
             </span>
           )}
         </div>
-        <div className="absolute bottom-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-cardamom shadow-sm border border-cardamom/20">
-          FSSAI: {BRAND_CONFIG.fssaiNumber}
-        </div>
+        <FssaiBadge compact className="absolute bottom-3 left-3 shadow-sm" />
       </Link>
 
       <div className="flex flex-1 flex-col p-5">

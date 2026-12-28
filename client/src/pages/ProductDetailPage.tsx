@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { CustomerReviewsSection } from '../components/CustomerReviewsSection';
 import { FaqSection } from '../components/FaqSection';
+import { FssaiBadge } from '../components/FssaiBadge';
 import { Navbar } from '../components/Navbar';
 import { Pouch3DViewer } from '../components/Pouch3DViewer';
 import { BRAND_CONFIG } from '../config/brand';
@@ -371,11 +372,11 @@ export function ProductDetailPage() {
                   </p>
                   <p className="mt-0.5 font-bold text-tamarind">Dindigul, Tamil Nadu</p>
                 </div>
-                <div className="col-span-2 border-t border-sand/70 pt-2.5 flex items-center justify-between">
+                <div className="col-span-2 border-t border-sand/70 pt-2.5 flex items-center justify-between gap-2">
                   <p className="text-tamarind/55 font-semibold uppercase tracking-wider text-[10px]">
-                    FSSAI License No.
+                    FSSAI Certified
                   </p>
-                  <p className="font-mono font-bold text-cardamom">{BRAND_CONFIG.fssaiNumber}</p>
+                  <FssaiBadge compact />
                 </div>
               </div>
             </div>

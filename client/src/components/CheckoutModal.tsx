@@ -2,6 +2,7 @@ import { CheckCircle2, CreditCard, Lock, MapPin, MessageCircle, ShieldCheck, Tru
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BRAND_CONFIG } from '../config/brand';
+import { FssaiBadge } from './FssaiBadge';
 import { useCart } from '../context/CartContext';
 import { getStoredUtm, trackCommerceEvent } from '../lib/analytics';
 import { api } from '../lib/api';
@@ -658,9 +659,9 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
             >
               {loading ? 'Processing Secure Payment...' : `Pay ₹${totalInr} with Razorpay`}
             </button>
-            <p className="text-center text-[11px] font-medium text-tamarind/60">
-              {BRAND_CONFIG.name} • FSSAI Lic. No: {BRAND_CONFIG.fssaiNumber}
-            </p>
+            <div className="flex justify-center pt-1">
+              <FssaiBadge compact />
+            </div>
           </form>
         )}
       </div>

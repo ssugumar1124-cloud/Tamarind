@@ -58,7 +58,7 @@ const POLICIES: Record<Exclude<PolicySlug, 'contact'>, { title: string; updated:
       },
       {
         heading: '2. Shipping Charges',
-        body: 'Free pan-India shipping is automatically applied on prepaid orders of ₹799 and above. For orders below ₹799, a flat shipping charge of ₹69 applies.',
+        body: 'Free pan-India shipping is automatically applied on all prepaid orders with no minimum order value.',
       },
       {
         heading: '3. Delivery Duration by Region',

@@ -1,4 +1,4 @@
-import { Instagram, Search, ShoppingBag, Sparkles } from 'lucide-react';
+import { Instagram, Search, ShoppingBag } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { BRAND_CONFIG } from '../config/brand';
 import { useCart } from '../context/CartContext';
@@ -21,14 +21,6 @@ export function Navbar({ searchQuery = '', onSearchChange }: NavbarProps) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-sand bg-cream/90 backdrop-blur-md">
-      {/* Top social announcement bar */}
-      <div className="bg-tamarind px-3 py-1.5 text-center text-[11px] sm:text-xs font-medium text-cream">
-        <span className="inline-flex items-center gap-1.5">
-          <Sparkles className="h-3.5 w-3.5 shrink-0 text-turmeric" />
-          <span>Free Shipping above ₹799 • Fresh Harvest Live</span>
-        </span>
-      </div>
-
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3.5 lg:px-8">
         {/* Brand */}
         <Link to="/" className="flex items-center gap-2.5 group min-w-0">

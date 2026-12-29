@@ -188,9 +188,9 @@ ordersRouter.post('/checkout', async (req, res, next) => {
       });
     }
 
-    // Free shipping over ₹799, flat ₹69 otherwise
-    const shipping = subtotal >= 799 ? 0 : 69;
-    const total = Number((subtotal + shipping).toFixed(2));
+    // Free pan-India shipping on all prepaid orders
+    const shipping = 0;
+    const total = Number(subtotal.toFixed(2));
     const orderNumber = generateOrderNumber();
 
     // Create gateway order / payment intent

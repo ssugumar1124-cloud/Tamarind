@@ -143,8 +143,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const summary = useMemo(() => {
     const totalItems = items.reduce((sum, i) => sum + i.quantity, 0);
     const subtotalInr = items.reduce((sum, i) => sum + i.variant.price_inr * i.quantity, 0);
-    const shippingInr = subtotalInr === 0 || subtotalInr >= 799 ? 0 : 69;
-    const totalInr = subtotalInr + shippingInr;
+    const shippingInr = 0;
+    const totalInr = subtotalInr;
     return { totalItems, subtotalInr, shippingInr, totalInr };
   }, [items]);
 

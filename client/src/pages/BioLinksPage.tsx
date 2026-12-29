@@ -78,7 +78,7 @@ export function BioLinksPage() {
           </div>
           <p className="text-xs text-cream/75 leading-relaxed">
             Pure sun-cured seedless tamarind in <strong>250g, 500g &amp; 1kg</strong> packs.
-            Prepaid online checkout • Free shipping ₹799+.
+            Prepaid online checkout • Free shipping on all orders.
           </p>
           <div className="pt-0.5">
             <FssaiBadge dark />

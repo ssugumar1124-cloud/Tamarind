@@ -22,9 +22,6 @@ export function CartDrawer({ onProceedCheckout }: CartDrawerProps) {
 
   if (!isCartOpen) return null;
 
-  const freeShippingRemaining = Math.max(0, 799 - subtotalInr);
-  const shippingProgressPct = Math.min(100, Math.round((subtotalInr / 799) * 100));
-
   const handleCheckoutClick = () => {
     trackCommerceEvent('InitiateCheckout', {
       valueInr: totalInr,
@@ -52,21 +49,9 @@ export function CartDrawer({ onProceedCheckout }: CartDrawerProps) {
           </button>
         </div>
 
-        {/* Free shipping progress */}
-        <div className="bg-sand/50 px-4 sm:px-6 py-2.5 text-xs font-medium text-tamarind space-y-1.5">
-          {freeShippingRemaining > 0 ? (
-            <span>Add ₹{freeShippingRemaining} more for FREE pan-India shipping!</span>
-          ) : (
-            <span className="font-semibold text-cardamom">
-              ✓ Unlocked FREE pan-India shipping!
-            </span>
-          )}
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white">
-            <div
-              style={{ width: `${shippingProgressPct}%` }}
-              className="h-full rounded-full bg-cardamom transition-all duration-300"
-            />
-          </div>
+        {/* Free shipping banner */}
+        <div className="bg-sand/50 px-4 sm:px-6 py-2.5 text-xs font-semibold text-cardamom">
+          ✓ FREE pan-India shipping on all orders
         </div>
 
         {/* Items */}

@@ -40,3 +40,11 @@ services:
         value: tamarind.organics
       - key: ADMIN_ACCESS_KEY
         sync: false
+      - key: GMAIL_SCRIPT_URL
+        sync: false
+      - key: GMAIL_SCRIPT_SECRET
+        sync: false
+      - key: NOTIFY_OWNER_EMAIL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false

@@ -18,10 +18,13 @@ export interface NotificationOrderPayload {
   payment_status: string;
   shipping_address?: {
     line1?: string;
+    line2?: string;
     area?: string;
     city?: string;
     state?: string;
+    postal_code?: string;
     postalCode?: string;
+    alternate_phone?: string;
     _tracking?: {
       courier?: string;
       tracking_number?: string;
@@ -78,12 +81,71 @@ function getSmtpTransporter(): Transporter | null {
   return cachedTransporter;
 }
 
-async function sendEmail(to: string, subject: string, html: string): Promise<boolean> {
-  if (!to) return false;
+interface EmailDeliveryResult {
+  sent: boolean;
+  provider: 'apps_script' | 'smtp' | 'resend' | 'none';
+  error?: string;
+}
 
-  // 1. Direct SMTP from your own Gmail / Business Email (no third-party API key needed)
+async function deliverEmail(to: string, subject: string, html: string): Promise<EmailDeliveryResult> {
+  if (!to) {
+    return { sent: false, provider: 'none', error: 'Recipient email is empty' };
+  }
+
+  let lastProvider: EmailDeliveryResult['provider'] = 'none';
+  let lastError: string | undefined;
+
+  // 1. Google Apps Script Web App over HTTPS (port 443 — never blocked on Render Free tier)
+  if (env.GMAIL_SCRIPT_URL) {
+    lastProvider = 'apps_script';
+    try {
+      const res = await fetch(env.GMAIL_SCRIPT_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        signal: AbortSignal.timeout(15000),
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          secret: env.GMAIL_SCRIPT_SECRET || undefined,
+          to,
+          subject,
+          html,
+          senderName: env.BRAND_NAME,
+        }),
+      });
+      const text = await res.text();
+      if (!res.ok) {
+        lastError = `Apps Script HTTP ${res.status}: ${text.slice(0, 200)}`;
+        console.warn('[Notify:AppsScript] Failed:', lastError);
+      } else {
+        try {
+          const parsed = JSON.parse(text) as { ok?: boolean; error?: string };
+          if (parsed.ok === false) {
+            lastError = parsed.error || 'Apps Script returned ok=false';
+            console.warn('[Notify:AppsScript] Error:', lastError);
+          } else {
+            return { sent: true, provider: 'apps_script' };
+          }
+        } catch {
+          // Non-JSON 2xx response from Apps Script usually means an HTML auth/permission page
+          if (text.toLowerCase().includes('<!doctype') || text.toLowerCase().includes('<html')) {
+            lastError =
+              'Apps Script returned HTML instead of JSON. Check Web App access is set to "Anyone" and redeploy.';
+            console.warn('[Notify:AppsScript] Misconfigured:', lastError);
+          } else {
+            return { sent: true, provider: 'apps_script' };
+          }
+        }
+      }
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err);
+      console.warn('[Notify:AppsScript] Request error:', lastError);
+    }
+  }
+
+  // 2. Direct SMTP from Gmail / Business Email (works locally or on paid Render plans)
   const transporter = getSmtpTransporter();
   if (transporter) {
+    lastProvider = 'smtp';
     try {
       await transporter.sendMail({
         from: env.NOTIFY_FROM_EMAIL || `${env.BRAND_NAME} <${env.SMTP_USER}>`,
@@ -91,40 +153,51 @@ async function sendEmail(to: string, subject: string, html: string): Promise<boo
         subject,
         html,
       });
-      return true;
+      return { sent: true, provider: 'smtp' };
     } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err);
       console.warn('[Notify:SMTP] Error sending email:', err);
-      // Fall through to Resend API if configured
     }
   }
 
-  // 2. Fallback to Resend API if configured
-  if (!env.RESEND_API_KEY) return false;
-
-  try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${env.RESEND_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: env.NOTIFY_FROM_EMAIL || `${env.BRAND_NAME} <onboarding@resend.dev>`,
-        to: [to],
-        subject,
-        html,
-      }),
-    });
-    if (!res.ok) {
+  // 3. Fallback to Resend HTTPS API if configured
+  if (env.RESEND_API_KEY) {
+    lastProvider = 'resend';
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        signal: AbortSignal.timeout(15000),
+        headers: {
+          Authorization: `Bearer ${env.RESEND_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: env.NOTIFY_FROM_EMAIL || `${env.BRAND_NAME} <onboarding@resend.dev>`,
+          to: [to],
+          subject,
+          html,
+        }),
+      });
+      if (res.ok) return { sent: true, provider: 'resend' };
       const errText = await res.text();
+      lastError = `Resend ${res.status}: ${errText}`;
       console.warn(`[Notify:Email] Resend failed (${res.status}):`, errText);
-      return false;
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err);
+      console.warn('[Notify:Email] Error sending email:', err);
     }
-    return true;
-  } catch (err) {
-    console.warn('[Notify:Email] Error sending email:', err);
-    return false;
   }
+
+  return {
+    sent: false,
+    provider: lastProvider,
+    error: lastError || 'No GMAIL_SCRIPT_URL, SMTP_USER/SMTP_PASS, or RESEND_API_KEY configured',
+  };
+}
+
+async function sendEmail(to: string, subject: string, html: string): Promise<boolean> {
+  const result = await deliverEmail(to, subject, html);
+  return result.sent;
 }
 
 async function sendWhatsAppCloudMessage(toPhone: string, bodyText: string): Promise<boolean> {
@@ -211,7 +284,13 @@ export async function notifyOrderConfirmed(order: NotificationOrderPayload): Pro
   const trackUrl = buildTrackUrl(order.order_number);
   const itemsText = formatItemsText(order.items);
   const addr = order.shipping_address;
-  const addressLine = [addr?.line1, addr?.area, addr?.city, addr?.state, addr?.postalCode]
+  const addressLine = [
+    addr?.line1,
+    addr?.line2 || addr?.area,
+    addr?.city,
+    addr?.state,
+    addr?.postal_code || addr?.postalCode,
+  ]
     .filter(Boolean)
     .join(', ');
 
@@ -328,60 +407,21 @@ export async function notifyOrderStatusUpdated(order: NotificationOrderPayload):
 export async function sendTestEmail(): Promise<{
   sent: boolean;
   to: string;
-  provider: 'smtp' | 'resend' | 'none';
+  provider: 'apps_script' | 'smtp' | 'resend' | 'none';
   error?: string;
 }> {
   const to = env.NOTIFY_OWNER_EMAIL || env.SMTP_USER;
   if (!to) {
-    return { sent: false, to: '', provider: 'none', error: 'NOTIFY_OWNER_EMAIL and SMTP_USER are empty' };
+    return {
+      sent: false,
+      to: '',
+      provider: 'none',
+      error: 'NOTIFY_OWNER_EMAIL and SMTP_USER are empty',
+    };
   }
 
   const subject = `Test Email — ${env.BRAND_NAME}`;
   const html = `<p>This is a live email test from <strong>${escapeHtml(env.BRAND_NAME)}</strong> (${escapeHtml(env.STORE_URL)}).</p>`;
-
-  const transporter = getSmtpTransporter();
-  let smtpError: string | undefined;
-  if (transporter) {
-    try {
-      await transporter.sendMail({
-        from: env.NOTIFY_FROM_EMAIL || `${env.BRAND_NAME} <${env.SMTP_USER}>`,
-        to,
-        subject,
-        html,
-      });
-      return { sent: true, to, provider: 'smtp' };
-    } catch (err) {
-      smtpError = err instanceof Error ? err.message : String(err);
-    }
-  }
-
-  if (env.RESEND_API_KEY) {
-    try {
-      const res = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${env.RESEND_API_KEY}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: env.NOTIFY_FROM_EMAIL || `${env.BRAND_NAME} <onboarding@resend.dev>`,
-          to: [to],
-          subject,
-          html,
-        }),
-      });
-      if (res.ok) return { sent: true, to, provider: 'resend' };
-      const errText = await res.text();
-      return { sent: false, to, provider: 'resend', error: `Resend ${res.status}: ${errText}` };
-    } catch (err) {
-      return { sent: false, to, provider: 'resend', error: err instanceof Error ? err.message : String(err) };
-    }
-  }
-
-  return {
-    sent: false,
-    to,
-    provider: transporter ? 'smtp' : 'none',
-    error: smtpError || 'No SMTP_USER/SMTP_PASS or RESEND_API_KEY configured',
-  };
+  const result = await deliverEmail(to, subject, html);
+  return { ...result, to };
 }

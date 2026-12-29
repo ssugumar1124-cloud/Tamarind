@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { CartDrawer } from './components/CartDrawer';
 import { CheckoutModal } from './components/CheckoutModal';
@@ -8,11 +8,20 @@ import { CartProvider, useCart } from './context/CartContext';
 import { DEFAULT_PRODUCTS } from './data/defaultCatalog';
 import { captureUtmFromUrl, initPixels } from './lib/analytics';
 import { api } from './lib/api';
-import { BioLinksPage } from './pages/BioLinksPage';
 import { HomePage } from './pages/HomePage';
-import { PolicyPage } from './pages/PolicyPage';
-import { ProductDetailPage } from './pages/ProductDetailPage';
-import { TrackOrderPage } from './pages/TrackOrderPage';
+
+const BioLinksPage = lazy(() =>
+  import('./pages/BioLinksPage').then((m) => ({ default: m.BioLinksPage })),
+);
+const PolicyPage = lazy(() =>
+  import('./pages/PolicyPage').then((m) => ({ default: m.PolicyPage })),
+);
+const ProductDetailPage = lazy(() =>
+  import('./pages/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage })),
+);
+const TrackOrderPage = lazy(() =>
+  import('./pages/TrackOrderPage').then((m) => ({ default: m.TrackOrderPage })),
+);
 
 function AnalyticsListener() {
   const location = useLocation();
@@ -78,17 +87,25 @@ function AppShell() {
     <>
       <AnalyticsListener />
 
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/product/:slug" element={<ProductDetailPage />} />
-        <Route path="/links" element={<BioLinksPage />} />
-        <Route path="/track-order" element={<TrackOrderPage />} />
-        <Route path="/privacy-policy" element={<PolicyPage type="privacy" />} />
-        <Route path="/terms" element={<PolicyPage type="terms" />} />
-        <Route path="/shipping-policy" element={<PolicyPage type="shipping" />} />
-        <Route path="/refund-policy" element={<PolicyPage type="refund" />} />
-        <Route path="/contact" element={<PolicyPage type="contact" />} />
-      </Routes>
+      <Suspense
+        fallback={
+          <div className="flex min-h-[60vh] items-center justify-center bg-cream text-sm font-semibold text-tamarind/70">
+            Loading...
+          </div>
+        }
+      >
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/product/:slug" element={<ProductDetailPage />} />
+          <Route path="/links" element={<BioLinksPage />} />
+          <Route path="/track-order" element={<TrackOrderPage />} />
+          <Route path="/privacy-policy" element={<PolicyPage type="privacy" />} />
+          <Route path="/terms" element={<PolicyPage type="terms" />} />
+          <Route path="/shipping-policy" element={<PolicyPage type="shipping" />} />
+          <Route path="/refund-policy" element={<PolicyPage type="refund" />} />
+          <Route path="/contact" element={<PolicyPage type="contact" />} />
+        </Routes>
+      </Suspense>
 
       {!isBioPage && <Footer />}
       <WhatsAppButton />

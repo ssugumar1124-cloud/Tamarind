@@ -62,6 +62,7 @@ export function HarvestStorySection() {
                     src={item.image}
                     alt={item.title}
                     loading="lazy"
+                    decoding="async"
                     className="h-full w-full rounded-2xl object-contain"
                   />
                   <span className="absolute left-3.5 top-3.5 rounded-full bg-tamarind/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-turmeric">

@@ -56,6 +56,7 @@ export function RecipeIdeasSection() {
                   src={recipe.image}
                   alt={recipe.title}
                   loading="lazy"
+                  decoding="async"
                   className="h-full w-full rounded-2xl object-contain"
                 />
                 <span className="absolute left-4 top-4 rounded-full bg-cardamom px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">

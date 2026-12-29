@@ -74,11 +74,11 @@ export function SocialProofSection({ product }: { product: Product }) {
               <video
                 src="/videos/sindhuja-tamarind-reel.mp4"
                 poster="/images/tamarind/tamarind-combo-packs.jpg"
-                autoPlay
                 muted
                 loop
                 playsInline
                 controls
+                preload="none"
                 className="aspect-[9/16] w-full object-contain"
               />
             </div>
@@ -126,6 +126,8 @@ export function SocialProofSection({ product }: { product: Product }) {
               <img
                 src={card.image}
                 alt={`${product.name} ${card.label}`}
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-contain transition duration-500 group-hover:scale-[1.03]"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-tamarind/90 via-tamarind/25 to-transparent" />

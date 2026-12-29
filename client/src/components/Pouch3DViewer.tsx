@@ -78,6 +78,7 @@ export function Pouch3DViewer({
             <img
               src={imageSrc}
               alt={`${alt} front cover`}
+              decoding="async"
               className="h-full w-full rounded-2xl object-contain"
             />
             <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-tamarind/90 px-2.5 py-1 text-[10px] font-bold text-turmeric shadow">
@@ -98,6 +99,8 @@ export function Pouch3DViewer({
             <img
               src={resolvedBackImage}
               alt={`${alt} ${backLabel.toLowerCase()} view`}
+              loading="lazy"
+              decoding="async"
               className="h-full w-full rounded-2xl object-contain"
             />
             <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-tamarind shadow">

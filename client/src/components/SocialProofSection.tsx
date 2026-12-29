@@ -68,6 +68,53 @@ export function SocialProofSection({ product }: { product: Product }) {
           </Link>
         </div>
 
+        <div className="mb-10 grid items-center gap-6 rounded-3xl border border-sand bg-cream/60 p-5 sm:p-7 lg:grid-cols-12">
+          <div className="mx-auto w-full max-w-[260px] lg:col-span-4 lg:max-w-[280px]">
+            <div className="overflow-hidden rounded-2xl border border-sand bg-tamarind shadow-xl">
+              <video
+                src="/videos/sindhuja-tamarind-reel.mp4"
+                poster="/images/tamarind/tamarind-combo-packs.jpg"
+                autoPlay
+                muted
+                loop
+                playsInline
+                controls
+                className="aspect-[9/16] w-full object-contain"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-4 lg:col-span-8">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-tamarind px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-turmeric">
+              <Play className="h-3 w-3 fill-turmeric" />
+              Featured Brand Reel • 17 sec
+            </span>
+            <h3 className="font-display text-2xl font-bold text-tamarind sm:text-3xl">
+              Watch Our Pure Seedless Tamarind Story
+            </h3>
+            <p className="max-w-xl text-sm leading-relaxed text-tamarind/75">
+              From heirloom Dindigul orchards and hand-deseeding to fresh-sealed 250g, 500g, and
+              1kg pouches — zero preservatives, zero added salt, rich tangy flavor for everyday
+              South Indian cooking.
+            </p>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <a
+                href="#catalog"
+                className="inline-flex items-center gap-2 rounded-full bg-tamarind px-6 py-3 text-xs sm:text-sm font-semibold text-cream shadow transition active:scale-95 hover:bg-terracotta"
+              >
+                Shop 250g • 500g • 1kg Packs
+              </a>
+              <a
+                href="/videos/sindhuja-tamarind-reel.mp4"
+                download="sindhuja-tamarind-reel.mp4"
+                className="inline-flex items-center gap-1.5 rounded-full border border-tamarind/20 bg-white px-5 py-3 text-xs sm:text-sm font-semibold text-tamarind transition active:scale-95 hover:border-turmeric"
+              >
+                Download Reel (.mp4)
+              </a>
+            </div>
+          </div>
+        </div>
+
         <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
           {reelCards.map((card, idx) => (
             <Link

@@ -21,6 +21,17 @@ function escapeXml(value: string): string {
     .replace(/'/g, '&apos;');
 }
 
+function resolveVariantImagePath(sku: string, fallbackUrl: string): string {
+  const upper = sku.toUpperCase();
+  if (upper === 'TAM-CLS-250G') return '/images/tamarind/tamarind-classic-250g-box.jpg';
+  if (upper === 'TAM-CLS-500G') return '/images/tamarind/tamarind-classic-500g-box.jpg';
+  if (upper === 'TAM-CLS-1KG') return '/images/tamarind/tamarind-classic-1kg-box.jpg';
+  if (upper === 'TAM-250G') return '/images/tamarind/tamarind-250g-pouch.jpg';
+  if (upper === 'TAM-500G') return '/images/tamarind/tamarind-500g-pouch.jpg';
+  if (upper === 'TAM-1KG') return '/images/tamarind/tamarind-1kg-pouch.jpg';
+  return fallbackUrl;
+}
+
 function expandFeedEntries(products: Awaited<ReturnType<typeof listProducts>>['data']) {
   return products.flatMap((p) => {
     const variants =
@@ -40,9 +51,10 @@ function expandFeedEntries(products: Awaited<ReturnType<typeof listProducts>>['d
           ];
 
     return variants.map((v) => {
-      const absImage = p.image_url.startsWith('http')
-        ? p.image_url
-        : `${env.STORE_URL.replace(/\/+$/, '')}${p.image_url}`;
+      const imgPath = resolveVariantImagePath(v.sku, p.image_url);
+      const absImage = imgPath.startsWith('http')
+        ? imgPath
+        : `${env.STORE_URL.replace(/\/+$/, '')}${imgPath}`;
       return {
         sku: v.sku,
         item_group_id: p.slug,
@@ -170,7 +182,7 @@ feedsRouter.get('/google-merchant.xml', async (_req, res, next) => {
   <channel>
     <title>${escapeXml(env.BRAND_NAME)} Product Feed</title>
     <link>${escapeXml(env.STORE_URL)}</link>
-    <description>Pure Sun-Dried Seedless Tamarind (250g, 500g, 1kg)</description>
+    <description>Premium Seedless Tamarind Pouches &amp; Classic Natural Tamarind Box Packs (250g, 500g, 1kg)</description>
 ${itemsXml}
   </channel>
 </rss>`;

@@ -8,6 +8,15 @@ const LEGACY_IMAGE_MAP: Record<string, string> = {
 
 export function resolveTamarindImage(url?: string, skuOrUrl?: string): string {
   const hint = (skuOrUrl || url || '').toUpperCase();
+  if (hint.includes('TAM-CLS-250G') || (hint.includes('CLASSIC') && hint.includes('250G'))) {
+    return '/images/tamarind/tamarind-classic-250g-box.jpg';
+  }
+  if (hint.includes('TAM-CLS-1KG') || (hint.includes('CLASSIC') && hint.includes('1KG'))) {
+    return '/images/tamarind/tamarind-classic-1kg-box.jpg';
+  }
+  if (hint.includes('TAM-CLS-500G') || hint.includes('CLASSIC-BOX')) {
+    return '/images/tamarind/tamarind-classic-500g-box.jpg';
+  }
   if (hint.includes('TAM-250G') || hint.includes('250G')) {
     return '/images/tamarind/tamarind-250g-pouch.jpg';
   }
@@ -25,6 +34,9 @@ export function resolveTamarindImage(url?: string, skuOrUrl?: string): string {
 
 export function resolveTamarindBackImage(skuOrWeight?: string): string {
   const hint = (skuOrWeight || '').toUpperCase();
+  if (hint.includes('CLS') || hint.includes('CLASSIC') || hint.includes('BOX')) {
+    return '/images/tamarind/tamarind-classic-block.jpg';
+  }
   if (hint.includes('250G')) {
     return '/images/tamarind/tamarind-250g-back.jpg';
   }

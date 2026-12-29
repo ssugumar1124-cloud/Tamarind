@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { BRAND_CONFIG } from '../config/brand';
 import { FssaiBadge } from '../components/FssaiBadge';
 import { useCart } from '../context/CartContext';
-import { DEFAULT_SOCIAL_LINKS, DEFAULT_TAMARIND_PRODUCT } from '../data/defaultCatalog';
+import { DEFAULT_PRODUCTS, DEFAULT_SOCIAL_LINKS } from '../data/defaultCatalog';
 import { api } from '../lib/api';
 import { resolveTamarindImage } from '../lib/images';
 import { buildWhatsAppLink } from '../lib/whatsapp';
@@ -17,7 +17,7 @@ import type { Product, SocialLinkItem } from '../types';
 export function BioLinksPage() {
   const { addItem, expressOrder, totalItems, openCart } = useCart();
   const [links, setLinks] = useState<SocialLinkItem[]>(DEFAULT_SOCIAL_LINKS);
-  const [tamarindProduct, setTamarindProduct] = useState<Product | null>(DEFAULT_TAMARIND_PRODUCT);
+  const [reelProducts, setReelProducts] = useState<Product[]>(DEFAULT_PRODUCTS);
   const [handle, setHandle] = useState(BRAND_CONFIG.instagramHandle);
 
   useEffect(() => {
@@ -26,12 +26,12 @@ export function BioLinksPage() {
         .getSocialLinks()
         .then((res) => {
           setLinks(res.links);
-          setTamarindProduct(res.reel_products[0] ?? null);
+          setReelProducts(res.reel_products.length > 0 ? res.reel_products : DEFAULT_PRODUCTS);
           setHandle(res.instagram_handle);
         })
         .catch(() => {
           setLinks(DEFAULT_SOCIAL_LINKS);
-          setTamarindProduct(DEFAULT_TAMARIND_PRODUCT);
+          setReelProducts(DEFAULT_PRODUCTS);
         });
     };
     fetchBio();
@@ -40,9 +40,8 @@ export function BioLinksPage() {
   }, []);
 
   const formatLinkTitle = (title: string, targetUrl: string) => {
-    const matchedVariant = tamarindProduct?.variants.find((v) =>
-      targetUrl.includes(`variant=${v.sku}`),
-    );
+    const allVariants = reelProducts.flatMap((p) => p.variants ?? []);
+    const matchedVariant = allVariants.find((v) => targetUrl.includes(`variant=${v.sku}`));
     if (!matchedVariant) return title;
     return title.replace(/\(₹[\d.]+\)/, `(₹${matchedVariant.price_inr})`);
   };
@@ -140,12 +139,14 @@ export function BioLinksPage() {
           ))}
         </div>
 
-        {/* 1-Tap Add Packs (250g, 500g, 1kg) */}
-        {tamarindProduct && (
-          <div className="space-y-3 pt-2">
+        {/* 1-Tap Add Packs (Premium Seedless & Classic Box) */}
+        {reelProducts.map((tamarindProduct) => (
+          <div key={tamarindProduct.slug} className="space-y-3 pt-2">
             <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-turmeric">
               <Sparkles className="h-3.5 w-3.5" />
-              1-Tap Express Order (Direct Checkout)
+              {tamarindProduct.slug.includes('classic') || tamarindProduct.slug.includes('box')
+                ? 'Classic Tamarind Box Packs'
+                : 'Premium Seedless Pouches'}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {tamarindProduct.variants.map((variant) => (
@@ -191,7 +192,7 @@ export function BioLinksPage() {
               ))}
             </div>
           </div>
-        )}
+        ))}
       </div>
     </div>
   );

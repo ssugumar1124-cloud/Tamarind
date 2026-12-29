@@ -11,22 +11,23 @@ import { RecipeIdeasSection } from '../components/RecipeIdeasSection';
 import { SocialProofSection } from '../components/SocialProofSection';
 import { BRAND_CONFIG } from '../config/brand';
 import { useCart } from '../context/CartContext';
-import { DEFAULT_TAMARIND_PRODUCT } from '../data/defaultCatalog';
+import { DEFAULT_PRODUCTS } from '../data/defaultCatalog';
 import { api } from '../lib/api';
+import { resolveTamarindImage } from '../lib/images';
 import { buildProductWhatsAppUrl } from '../lib/whatsapp';
 import type { Product, ProductVariant } from '../types';
 
 export function HomePage() {
   const { addItem, expressOrder } = useCart();
-  const [product, setProduct] = useState<Product>(DEFAULT_TAMARIND_PRODUCT);
+  const [products, setProducts] = useState<Product[]>(DEFAULT_PRODUCTS);
 
   useEffect(() => {
     const fetchCatalog = () => {
       api
         .getProducts()
         .then((res) => {
-          if (res.products[0]) {
-            setProduct(res.products[0]);
+          if (res.products.length > 0) {
+            setProducts(res.products);
           }
         })
         .catch(() => {
@@ -39,180 +40,206 @@ export function HomePage() {
     return () => window.removeEventListener('focus', fetchCatalog);
   }, []);
 
-  const variants: ProductVariant[] = product.variants ?? [];
+  const primaryProduct = products[0] ?? DEFAULT_PRODUCTS[0];
+  const heroVariants: ProductVariant[] = primaryProduct?.variants ?? [];
 
-  return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar />
-      <Hero variants={variants} />
+  const renderProductSection = (product: Product, sectionIdx: number) => {
+    const isClassicBox =
+      product.slug.includes('classic') || product.slug.includes('box');
+    const variants: ProductVariant[] = product.variants ?? [];
 
-      <main id="catalog" className="mx-auto w-full max-w-7xl flex-1 px-4 py-14 sm:px-6 lg:px-8">
+    return (
+      <section key={product.slug} className={sectionIdx > 0 ? 'mt-16 pt-12 border-t border-sand' : ''}>
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between mb-10">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-terracotta">
-              Choose Your Pack Size
+              {isClassicBox ? 'New • Sealed Box Pack With Label' : 'Premium Range • Seedless Pouches'}
             </p>
             <h2 className="mt-1 font-display text-3xl font-bold text-tamarind sm:text-4xl">
-              Pure Seedless Tamarind — 250g, 500g &amp; 1kg
+              {isClassicBox
+                ? 'Classic Tamarind (Box Pack) — 250g, 500g & 1kg'
+                : 'Premium Seedless Tamarind — 250g, 500g & 1kg'}
             </h2>
             <p className="mt-1.5 text-sm text-tamarind/70">
-              Hand-cleaned, sun-cured Dindigul tamarind packed fresh for everyday cooking.
+              {isClassicBox
+                ? 'Fresh natural Dindigul tamarind block hygienically packed in a clear snap-lid box with label.'
+                : 'Premium hand-cleaned, sun-cured Dindigul seedless tamarind packed fresh for everyday cooking.'}
             </p>
           </div>
-
-          
+          {isClassicBox && (
+            <span className="inline-flex self-start md:self-auto items-center gap-1.5 rounded-full bg-cardamom/15 px-3.5 py-1.5 text-xs font-bold text-cardamom">
+              <Sparkles className="h-3.5 w-3.5" />
+              Value Box Packs
+            </span>
+          )}
         </div>
 
         {/* 3 Pack Size Cards: 250g, 500g, 1kg */}
         <div className="grid gap-5 sm:gap-6 md:grid-cols-3">
           {variants.map((variant, idx) => {
-              const discountPct =
-                variant.compare_at_price_inr && variant.compare_at_price_inr > variant.price_inr
-                  ? Math.round(
-                      ((variant.compare_at_price_inr - variant.price_inr) /
-                        variant.compare_at_price_inr) *
-                        100,
-                    )
-                  : null;
+            const discountPct =
+              variant.compare_at_price_inr && variant.compare_at_price_inr > variant.price_inr
+                ? Math.round(
+                    ((variant.compare_at_price_inr - variant.price_inr) /
+                      variant.compare_at_price_inr) *
+                      100,
+                  )
+                : null;
 
-              const badgeText =
-                variant.label === '500g'
-                  ? 'MOST POPULAR'
-                  : variant.label === '1kg'
-                    ? 'BEST VALUE'
-                    : 'TRIAL PACK';
+            const badgeText = isClassicBox
+              ? variant.label === '500g'
+                ? 'POPULAR BOX'
+                : variant.label === '1kg'
+                  ? 'FAMILY BOX'
+                  : 'STARTER BOX'
+              : variant.label === '500g'
+                ? 'PREMIUM POPULAR'
+                : variant.label === '1kg'
+                  ? 'PREMIUM VALUE'
+                  : 'PREMIUM TRIAL';
 
-              const packImage =
-                variant.label === '250g'
-                  ? '/images/tamarind/tamarind-250g-pouch.jpg'
-                  : variant.label === '1kg'
-                    ? '/images/tamarind/tamarind-1kg-pouch.jpg'
-                    : '/images/tamarind/tamarind-500g-pouch.jpg';
+            const packImage = resolveTamarindImage(product.image_url, variant.sku);
+            const cardTitle = isClassicBox
+              ? `Classic Tamarind Box — ${variant.label}`
+              : `Premium Seedless Tamarind — ${variant.label}`;
 
-              return (
-                <article
-                  key={variant.sku}
-                  style={{ animationDelay: `${idx * 90}ms` }}
-                  className={`animate-fade-up group flex flex-col overflow-hidden rounded-3xl border bg-white shadow-xs transition duration-300 hover:-translate-y-1 hover:shadow-xl ${
-                    variant.is_default ? 'border-terracotta ring-2 ring-turmeric/35' : 'border-sand'
-                  }`}
-                >
-                  <div className="relative bg-cream/50 p-2.5">
-                    <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
-                      <div className="flex flex-wrap gap-1.5">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-tamarind/90 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-turmeric">
-                          <Sparkles className="h-3 w-3" />
-                          {badgeText}
+            return (
+              <article
+                key={variant.sku}
+                style={{ animationDelay: `${idx * 90}ms` }}
+                className={`animate-fade-up group flex flex-col overflow-hidden rounded-3xl border bg-white shadow-xs transition duration-300 hover:-translate-y-1 hover:shadow-xl ${
+                  variant.is_default ? 'border-terracotta ring-2 ring-turmeric/35' : 'border-sand'
+                }`}
+              >
+                <div className="relative bg-cream/50 p-2.5">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
+                    <div className="flex flex-wrap gap-1.5">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-tamarind/90 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-turmeric">
+                        <Sparkles className="h-3 w-3" />
+                        {badgeText}
+                      </span>
+                      {discountPct && (
+                        <span className="rounded-full bg-terracotta px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cream">
+                          Save {discountPct}%
                         </span>
-                        {discountPct && (
-                          <span className="rounded-full bg-terracotta px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cream">
-                            Save {discountPct}%
-                          </span>
-                        )}
-                      </div>
-                      <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-extrabold text-tamarind shadow-2xs">
-                        {variant.label}
-                      </span>
+                      )}
                     </div>
-
-                    <Pouch3DViewer
-                      imageSrc={packImage}
-                      alt={`${product.name} ${variant.label}`}
-                      weightLabel={variant.label}
-                      ingredients={product.ingredients}
-                      compact
-                    />
+                    <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-extrabold text-tamarind shadow-2xs">
+                      {variant.label}
+                    </span>
                   </div>
 
-                  <div className="flex flex-1 flex-col p-6">
-                    <div className="mb-1.5 flex items-center justify-between text-xs text-tamarind/60">
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3.5 w-3.5 text-terracotta" />
-                        {product.origin}
-                      </span>
-                      <span
-                        className={`font-semibold ${
-                          variant.stock_qty > 0 ? 'text-cardamom' : 'text-terracotta'
-                        }`}
-                      >
-                        {variant.stock_qty > 0 ? `In Stock (${variant.stock_qty})` : 'Out of Stock'}
-                      </span>
-                    </div>
+                  <Pouch3DViewer
+                    imageSrc={packImage}
+                    backImageSrc={
+                      isClassicBox ? '/images/tamarind/tamarind-classic-block.jpg' : undefined
+                    }
+                    backLabel={isClassicBox ? 'Inside' : 'Back'}
+                    alt={`${product.name} ${variant.label}`}
+                    weightLabel={variant.label}
+                    ingredients={product.ingredients}
+                    compact
+                  />
+                </div>
 
-                    <Link
-                      to={`/product/${product.slug}?variant=${encodeURIComponent(variant.sku)}`}
-                      className="hover:text-terracotta transition-colors"
+                <div className="flex flex-1 flex-col p-6">
+                  <div className="mb-1.5 flex items-center justify-between text-xs text-tamarind/60">
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="h-3.5 w-3.5 text-terracotta" />
+                      {product.origin}
+                    </span>
+                    <span
+                      className={`font-semibold ${
+                        variant.stock_qty > 0 ? 'text-cardamom' : 'text-terracotta'
+                      }`}
                     >
-                      <h3 className="font-display text-xl font-bold text-tamarind">
-                        Organic Tamarind — {variant.label}
-                      </h3>
-                    </Link>
-                    <p className="mt-1 text-sm text-tamarind/70">{variant.pack_subtitle}</p>
+                      {variant.stock_qty > 0 ? `In Stock (${variant.stock_qty})` : 'Out of Stock'}
+                    </span>
+                  </div>
 
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {product.certifications.slice(0, 4).map((cert) => {
-                        const label =
-                          cert === 'FSSAI Certified'
-                            ? `FSSAI Lic. ${BRAND_CONFIG.fssaiNumber}`
-                            : cert;
-                        return (
-                          <span
-                            key={cert}
-                            className="rounded-md bg-cardamom/10 px-2 py-0.5 text-[11px] font-semibold text-cardamom"
-                          >
-                            {label}
-                          </span>
-                        );
-                      })}
+                  <Link
+                    to={`/product/${product.slug}?variant=${encodeURIComponent(variant.sku)}`}
+                    className="hover:text-terracotta transition-colors"
+                  >
+                    <h3 className="font-display text-xl font-bold text-tamarind">{cardTitle}</h3>
+                  </Link>
+                  <p className="mt-1 text-sm text-tamarind/70">{variant.pack_subtitle}</p>
+
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {product.certifications.slice(0, 4).map((cert) => {
+                      const label =
+                        cert === 'FSSAI Certified'
+                          ? `FSSAI Lic. ${BRAND_CONFIG.fssaiNumber}`
+                          : cert;
+                      return (
+                        <span
+                          key={cert}
+                          className="rounded-md bg-cardamom/10 px-2 py-0.5 text-[11px] font-semibold text-cardamom"
+                        >
+                          {label}
+                        </span>
+                      );
+                    })}
+                  </div>
+
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-sand/80 pt-4 mt-5">
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-2xl font-bold text-tamarind">₹{variant.price_inr}</span>
+                      {variant.compare_at_price_inr && (
+                        <span className="text-xs text-tamarind/45 line-through">
+                          ₹{variant.compare_at_price_inr}
+                        </span>
+                      )}
                     </div>
 
-                    <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-sand/80 pt-4 mt-5">
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-2xl font-bold text-tamarind">₹{variant.price_inr}</span>
-                        {variant.compare_at_price_inr && (
-                          <span className="text-xs text-tamarind/45 line-through">
-                            ₹{variant.compare_at_price_inr}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex flex-1 sm:flex-initial items-center justify-end gap-1.5">
-                        <a
-                          href={buildProductWhatsAppUrl(product, variant.label, variant.price_inr)}
-                          target="_blank"
-                          rel="noreferrer"
-                          title="Ask on WhatsApp"
-                          className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-sand text-cardamom transition active:scale-95 hover:border-cardamom hover:bg-cardamom/10"
-                        >
-                          <MessageCircle className="h-4 w-4" />
-                        </a>
-                        <button
-                          type="button"
-                          disabled={variant.stock_qty <= 0}
-                          onClick={() => addItem(product, variant, 1)}
-                          title="Add to Bag"
-                          className="inline-flex items-center gap-1 rounded-full border border-tamarind/25 bg-white px-3.5 py-2.5 text-xs font-semibold text-tamarind transition active:scale-95 hover:border-tamarind cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                          Bag
-                        </button>
-                        <button
-                          type="button"
-                          disabled={variant.stock_qty <= 0}
-                          onClick={() => expressOrder(product, variant, 1)}
-                          className="inline-flex items-center justify-center gap-1 rounded-full bg-tamarind px-4 py-2.5 text-xs font-semibold text-cream transition active:scale-95 hover:bg-terracotta cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
-                        >
-                          {variant.stock_qty > 0 ? 'Order Now' : 'Sold Out'}
-                        </button>
-                      </div>
+                    <div className="flex flex-1 sm:flex-initial items-center justify-end gap-1.5">
+                      <a
+                        href={buildProductWhatsAppUrl(product, variant.label, variant.price_inr)}
+                        target="_blank"
+                        rel="noreferrer"
+                        title="Ask on WhatsApp"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-sand text-cardamom transition active:scale-95 hover:border-cardamom hover:bg-cardamom/10"
+                      >
+                        <MessageCircle className="h-4 w-4" />
+                      </a>
+                      <button
+                        type="button"
+                        disabled={variant.stock_qty <= 0}
+                        onClick={() => addItem(product, variant, 1)}
+                        title="Add to Bag"
+                        className="inline-flex items-center gap-1 rounded-full border border-tamarind/25 bg-white px-3.5 py-2.5 text-xs font-semibold text-tamarind transition active:scale-95 hover:border-tamarind cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        Bag
+                      </button>
+                      <button
+                        type="button"
+                        disabled={variant.stock_qty <= 0}
+                        onClick={() => expressOrder(product, variant, 1)}
+                        className="inline-flex items-center justify-center gap-1 rounded-full bg-tamarind px-4 py-2.5 text-xs font-semibold text-cream transition active:scale-95 hover:bg-terracotta cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                      >
+                        {variant.stock_qty > 0 ? 'Order Now' : 'Sold Out'}
+                      </button>
                     </div>
                   </div>
-                </article>
-              );
+                </div>
+              </article>
+            );
           })}
         </div>
+      </section>
+    );
+  };
 
-        {/* Single-product Quality Promise Strip */}
+  return (
+    <div className="min-h-screen flex flex-col">
+      <Navbar />
+      <Hero variants={heroVariants} />
+
+      <main id="catalog" className="mx-auto w-full max-w-7xl flex-1 px-4 py-14 sm:px-6 lg:px-8">
+        {products.map((prod, idx) => renderProductSection(prod, idx))}
+
+        {/* Quality Promise Strip */}
         <section className="mt-14 grid gap-6 rounded-3xl border border-sand bg-white p-6 sm:grid-cols-3 sm:p-8">
           <div className="space-y-1.5">
             <Sun className="h-5 w-5 text-turmeric" />
@@ -224,18 +251,18 @@ export function HomePage() {
           </div>
           <div className="space-y-1.5">
             <CheckCircle2 className="h-5 w-5 text-cardamom" />
-            <h3 className="font-display text-lg font-bold text-tamarind">100% Seedless &amp; Clean</h3>
+            <h3 className="font-display text-lg font-bold text-tamarind">Premium &amp; Classic Choice</h3>
             <p className="text-xs leading-relaxed text-tamarind/70">
-              Every pod is hand-deseeded and fiber-sorted so you get pure tamarind pulp in every
-              250g, 500g, and 1kg pack.
+              Pick hand-deseeded Premium Seedless pouches or value Classic Natural tamarind box packs
+              in 250g, 500g, and 1kg.
             </p>
           </div>
           <div className="space-y-1.5">
             <Sparkles className="h-5 w-5 text-terracotta" />
-            <h3 className="font-display text-lg font-bold text-tamarind">Airtight Freshness Seal</h3>
+            <h3 className="font-display text-lg font-bold text-tamarind">Hygienically Packed Fresh</h3>
             <p className="text-xs leading-relaxed text-tamarind/70">
-              Hygienically packed to stay soft and aromatic for up to 12 months in your kitchen
-              pantry. FSSAI Lic. No: <strong className="text-tamarind">{BRAND_CONFIG.fssaiNumber}</strong>.
+              Sealed in airtight pouches and snap-lid boxes with top label to stay fresh for up to 12
+              months. FSSAI Lic. No: <strong className="text-tamarind">{BRAND_CONFIG.fssaiNumber}</strong>.
             </p>
           </div>
         </section>
@@ -243,7 +270,7 @@ export function HomePage() {
 
       <HarvestStorySection />
       <RecipeIdeasSection />
-      <SocialProofSection product={product} />
+      <SocialProofSection product={primaryProduct} />
       <CustomerReviewsSection />
       <FaqSection />
     </div>

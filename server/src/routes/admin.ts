@@ -82,8 +82,12 @@ adminRouter.get('/overview', async (req, res, next) => {
       channelRevenue[key] = (channelRevenue[key] ?? 0) + Number(o.total_inr ?? 0);
     }
 
-    const mainProduct = products[0] ?? FALLBACK_PRODUCTS[0];
-    const totalStockUnits = (mainProduct.variants ?? []).reduce((s, v) => s + v.stock_qty, 0);
+    const allProducts = products.length > 0 ? products : FALLBACK_PRODUCTS;
+    const mainProduct = allProducts[0];
+    const totalStockUnits = allProducts.reduce(
+      (sum, p) => sum + (p.variants ?? []).reduce((s, v) => s + v.stock_qty, 0),
+      0,
+    );
 
     res.json({
       source: isSupabaseConfigured ? 'supabase' : catalogSource,
@@ -99,6 +103,7 @@ adminRouter.get('/overview', async (req, res, next) => {
       channel_revenue: channelRevenue,
       orders,
       product: mainProduct,
+      products: allProducts,
       utm_events: utmEvents,
       social_links: socialLinks,
       integrations: {
@@ -283,11 +288,10 @@ adminRouter.patch('/variants/:sku', async (req, res, next) => {
       .select('*')
       .maybeSingle();
 
-    // Auto-seed fallback catalog if product_variants hasn't been seeded yet
+    // Auto-seed matching fallback product if product_variants hasn't been seeded yet
     if (!data) {
-      const prod = FALLBACK_PRODUCTS[0];
-      const matchesFallback = prod?.variants.some((v) => v.sku === req.params.sku);
-      if (prod && matchesFallback) {
+      const prod = FALLBACK_PRODUCTS.find((p) => p.variants.some((v) => v.sku === req.params.sku));
+      if (prod) {
         await supabaseAdmin.from('categories').upsert(FALLBACK_CATEGORIES, { onConflict: 'slug' });
         const { data: upsertedProd } = await supabaseAdmin
           .from('products')
@@ -351,15 +355,16 @@ adminRouter.patch('/variants/:sku', async (req, res, next) => {
       return;
     }
 
-    // Keep default product price in sync when TAM-500G changes
-    if (req.params.sku === 'TAM-500G') {
+    // Keep default product price in sync when a default variant changes
+    const matchingProduct = FALLBACK_PRODUCTS.find((p) => p.sku === req.params.sku);
+    if (matchingProduct) {
       await supabaseAdmin
         .from('products')
         .update({
           price_inr: parsed.data.price_inr,
           compare_at_price_inr: parsed.data.compare_at_price_inr ?? null,
         })
-        .eq('slug', 'organic-seedless-tamarind');
+        .eq('slug', matchingProduct.slug);
     }
 
     res.json({ updated: true, variant: data });

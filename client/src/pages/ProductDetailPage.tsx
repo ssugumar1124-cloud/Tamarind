@@ -8,10 +8,11 @@ import { Navbar } from '../components/Navbar';
 import { Pouch3DViewer } from '../components/Pouch3DViewer';
 import { BRAND_CONFIG } from '../config/brand';
 import { useCart } from '../context/CartContext';
-import { DEFAULT_TAMARIND_PRODUCT } from '../data/defaultCatalog';
+import { DEFAULT_PRODUCTS } from '../data/defaultCatalog';
 import { trackCommerceEvent } from '../lib/analytics';
 import { api } from '../lib/api';
 import { getDeliveryEstimate } from '../lib/delivery';
+import { resolveTamarindImage } from '../lib/images';
 import { buildProductWhatsAppUrl } from '../lib/whatsapp';
 import type { Product, ProductVariant } from '../types';
 
@@ -37,11 +38,7 @@ export function ProductDetailPage() {
 
   const requestedVariantSku = searchParams.get('variant');
 
-  const packImageForSku = (sku?: string, fallback?: string) => {
-    if (sku === 'TAM-250G') return '/images/tamarind/tamarind-250g-pouch.jpg';
-    if (sku === 'TAM-1KG') return '/images/tamarind/tamarind-1kg-pouch.jpg';
-    return fallback || '/images/tamarind/tamarind-500g-pouch.jpg';
-  };
+  const packImageForSku = (sku?: string, fallback?: string) => resolveTamarindImage(fallback, sku);
 
   useEffect(() => {
     const targetSlug = slug || 'organic-seedless-tamarind';
@@ -65,15 +62,16 @@ export function ProductDetailPage() {
         });
       })
       .catch(() => {
-        if (targetSlug === DEFAULT_TAMARIND_PRODUCT.slug) {
-          setProduct(DEFAULT_TAMARIND_PRODUCT);
-          const variants = DEFAULT_TAMARIND_PRODUCT.variants;
+        const fallbackProd = DEFAULT_PRODUCTS.find((p) => p.slug === targetSlug);
+        if (fallbackProd) {
+          setProduct(fallbackProd);
+          const variants = fallbackProd.variants;
           const matched =
             (requestedVariantSku && variants.find((v) => v.sku === requestedVariantSku)) ||
             variants.find((v) => v.is_default) ||
             variants[0];
           setSelectedVariant(matched);
-          setActiveImage(packImageForSku(matched?.sku, DEFAULT_TAMARIND_PRODUCT.image_url));
+          setActiveImage(packImageForSku(matched?.sku, fallbackProd.image_url));
         } else {
           setProduct(null);
         }
@@ -164,6 +162,16 @@ export function ProductDetailPage() {
               <div className="mx-auto max-w-[340px] lg:max-w-none rounded-3xl border border-sand bg-white p-2.5 shadow-sm">
                 <Pouch3DViewer
                   imageSrc={activeImage || product.image_url}
+                  backImageSrc={
+                    product.slug.includes('classic') || product.slug.includes('box')
+                      ? '/images/tamarind/tamarind-classic-block.jpg'
+                      : undefined
+                  }
+                  backLabel={
+                    product.slug.includes('classic') || product.slug.includes('box')
+                      ? 'Inside'
+                      : 'Back'
+                  }
                   alt={product.name}
                   weightLabel={activeWeight}
                   ingredients={product.ingredients}
@@ -358,13 +366,21 @@ export function ProductDetailPage() {
                   <p className="text-tamarind/55 font-semibold uppercase tracking-wider text-[10px]">
                     Packaging
                   </p>
-                  <p className="mt-0.5 font-bold text-tamarind">Resealable Airtight Pouch</p>
+                  <p className="mt-0.5 font-bold text-tamarind">
+                    {product.slug.includes('classic') || product.slug.includes('box')
+                      ? 'Sealed Food-Grade Box + Label'
+                      : 'Resealable Airtight Pouch'}
+                  </p>
                 </div>
                 <div>
                   <p className="text-tamarind/55 font-semibold uppercase tracking-wider text-[10px]">
                     Processing
                   </p>
-                  <p className="mt-0.5 font-bold text-tamarind">Sun-Cured &amp; Hand-Deseeded</p>
+                  <p className="mt-0.5 font-bold text-tamarind">
+                    {product.slug.includes('classic') || product.slug.includes('box')
+                      ? 'Sun-Cured Natural Block'
+                      : 'Sun-Cured & Hand-Deseeded'}
+                  </p>
                 </div>
                 <div>
                   <p className="text-tamarind/55 font-semibold uppercase tracking-wider text-[10px]">

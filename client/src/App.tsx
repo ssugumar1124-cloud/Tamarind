@@ -5,7 +5,7 @@ import { CheckoutModal } from './components/CheckoutModal';
 import { Footer } from './components/Footer';
 import { WhatsAppButton } from './components/WhatsAppButton';
 import { CartProvider, useCart } from './context/CartContext';
-import { DEFAULT_TAMARIND_PRODUCT } from './data/defaultCatalog';
+import { DEFAULT_PRODUCTS } from './data/defaultCatalog';
 import { captureUtmFromUrl, initPixels } from './lib/analytics';
 import { api } from './lib/api';
 import { BioLinksPage } from './pages/BioLinksPage';
@@ -34,7 +34,15 @@ function AnalyticsListener() {
 
     const params = new URLSearchParams(location.search);
     const orderSku = params.get('order')?.trim().toUpperCase();
-    if (!orderSku || !['TAM-250G', 'TAM-500G', 'TAM-1KG'].includes(orderSku)) return;
+    const EXPRESS_SKUS = [
+      'TAM-250G',
+      'TAM-500G',
+      'TAM-1KG',
+      'TAM-CLS-250G',
+      'TAM-CLS-500G',
+      'TAM-CLS-1KG',
+    ];
+    if (!orderSku || !EXPRESS_SKUS.includes(orderSku)) return;
     if (handledOrderParamRef.current === orderSku) return;
 
     handledOrderParamRef.current = orderSku;
@@ -42,19 +50,20 @@ function AnalyticsListener() {
     const cleanSearch = params.toString();
     navigate(`${location.pathname}${cleanSearch ? `?${cleanSearch}` : ''}`, { replace: true });
 
+    const openForSku = (catalog: typeof DEFAULT_PRODUCTS) => {
+      const matchedProduct =
+        catalog.find((p) => p.variants?.some((v) => v.sku.toUpperCase() === orderSku)) ??
+        catalog[0];
+      const matchedVariant = matchedProduct?.variants?.find(
+        (v) => v.sku.toUpperCase() === orderSku,
+      );
+      if (matchedProduct) expressOrder(matchedProduct, matchedVariant, 1);
+    };
+
     api
       .getProducts()
-      .then((res) => {
-        const prod = res.products[0] ?? DEFAULT_TAMARIND_PRODUCT;
-        const variant = prod.variants?.find((v) => v.sku.toUpperCase() === orderSku);
-        expressOrder(prod, variant, 1);
-      })
-      .catch(() => {
-        const variant = DEFAULT_TAMARIND_PRODUCT.variants.find(
-          (v) => v.sku.toUpperCase() === orderSku,
-        );
-        expressOrder(DEFAULT_TAMARIND_PRODUCT, variant, 1);
-      });
+      .then((res) => openForSku(res.products.length > 0 ? res.products : DEFAULT_PRODUCTS))
+      .catch(() => openForSku(DEFAULT_PRODUCTS));
   }, [location.pathname, location.search, navigate, expressOrder]);
 
   return null;

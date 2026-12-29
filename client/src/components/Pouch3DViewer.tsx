@@ -8,6 +8,7 @@ interface Pouch3DViewerProps {
   backImageSrc?: string;
   alt: string;
   weightLabel: string;
+  backLabel?: string;
   ingredients?: string;
   compact?: boolean;
 }
@@ -17,6 +18,7 @@ export function Pouch3DViewer({
   backImageSrc,
   alt,
   weightLabel,
+  backLabel = 'Back',
 }: Pouch3DViewerProps) {
   const [isBack, setIsBack] = useState(false);
   const pointerStartX = useRef<number | null>(null);
@@ -80,7 +82,7 @@ export function Pouch3DViewer({
             />
             <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-tamarind/90 px-2.5 py-1 text-[10px] font-bold text-turmeric shadow">
               <RotateCw className="h-3 w-3" />
-              Back
+              {backLabel}
             </span>
             <FssaiBadge compact className="absolute bottom-2.5 left-2.5 backdrop-blur" />
           </div>
@@ -95,7 +97,7 @@ export function Pouch3DViewer({
           >
             <img
               src={resolvedBackImage}
-              alt={`${alt} back cover with Dindigul address and FSSAI 22426050000330`}
+              alt={`${alt} ${backLabel.toLowerCase()} view`}
               className="h-full w-full rounded-2xl object-contain"
             />
             <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-tamarind shadow">
@@ -130,7 +132,7 @@ export function Pouch3DViewer({
           }`}
         >
           <RotateCw className="h-3 w-3" />
-          Back
+          {backLabel}
         </button>
       </div>
     </div>

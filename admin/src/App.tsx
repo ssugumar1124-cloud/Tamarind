@@ -88,12 +88,16 @@ export function App() {
         string,
         { price_inr: string; compare_at_price_inr: string; stock_qty: string }
       > = {};
-      for (const v of overview.product.variants ?? []) {
-        drafts[v.sku] = {
-          price_inr: String(v.price_inr),
-          compare_at_price_inr: v.compare_at_price_inr ? String(v.compare_at_price_inr) : '',
-          stock_qty: String(v.stock_qty),
-        };
+      const allProducts =
+        overview.products && overview.products.length > 0 ? overview.products : [overview.product];
+      for (const prod of allProducts) {
+        for (const v of prod.variants ?? []) {
+          drafts[v.sku] = {
+            price_inr: String(v.price_inr),
+            compare_at_price_inr: v.compare_at_price_inr ? String(v.compare_at_price_inr) : '',
+            stock_qty: String(v.stock_qty),
+          };
+        }
       }
       setVariantDrafts(drafts);
       const tDrafts: Record<string, { courier: string; tracking_number: string }> = {};
@@ -295,7 +299,7 @@ export function App() {
             </div>
             <h1 className="font-display text-2xl font-bold text-tamarind">Sign in to Admin</h1>
             <p className="text-xs text-tamarind/70">
-              Manage orders, 250g / 500g / 1kg stock &amp; pricing, Instagram UTM analytics, and
+              Manage orders, Premium &amp; Classic Box stock &amp; pricing, Instagram UTM analytics, and
               product feeds.
             </p>
 
@@ -332,7 +336,7 @@ export function App() {
   const navItems: Array<{ id: AdminTab; label: string; icon: React.ReactNode }> = [
     { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" /> },
     { id: 'orders', label: 'Orders', icon: <ShoppingBag className="h-4 w-4" /> },
-    { id: 'inventory', label: '250g / 500g / 1kg', icon: <Box className="h-4 w-4" /> },
+    { id: 'inventory', label: 'Products & Stock', icon: <Box className="h-4 w-4" /> },
     { id: 'traffic', label: 'Social & UTM', icon: <BarChart3 className="h-4 w-4" /> },
     { id: 'integrations', label: 'Feeds & System', icon: <Share2 className="h-4 w-4" /> },
   ];
@@ -739,139 +743,166 @@ export function App() {
             )}
 
             {tab === 'inventory' && (
-              <div className="grid gap-5 md:grid-cols-3">
-                {data.product.variants.map((v) => {
-                  const draft = variantDrafts[v.sku] ?? {
-                    price_inr: String(v.price_inr),
-                    compare_at_price_inr: v.compare_at_price_inr ? String(v.compare_at_price_inr) : '',
-                    stock_qty: String(v.stock_qty),
-                  };
-                  const saveInfo = variantSaveState[v.sku];
-                  const clearSavedStatus = () =>
-                    setVariantSaveState((prev) => {
-                      if (!prev[v.sku]) return prev;
-                      const next = { ...prev };
-                      delete next[v.sku];
-                      return next;
-                    });
-
-                  return (
-                    <div
-                      key={v.sku}
-                      className={`rounded-2xl border bg-white p-6 space-y-4 shadow-xs transition ${
-                        saveInfo?.status === 'saved'
-                          ? 'border-cardamom/50 ring-2 ring-cardamom/15'
-                          : saveInfo?.status === 'error'
-                            ? 'border-terracotta/50'
-                            : 'border-sand'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
+              <div className="space-y-8">
+                {(data.products && data.products.length > 0 ? data.products : [data.product]).map(
+                  (prod) => (
+                    <div key={prod.slug} className="space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <span className="rounded-full bg-tamarind px-3 py-1 text-xs font-bold text-turmeric">
-                            {v.label} Pack
-                          </span>
-                          <p className="mt-1.5 text-xs font-mono text-tamarind/60">SKU: {v.sku}</p>
+                          <h2 className="font-display text-xl font-bold text-tamarind">
+                            {prod.name}
+                          </h2>
+                          <p className="text-xs text-tamarind/60">
+                            Slug: <span className="font-mono">{prod.slug}</span> • 250g, 500g &amp;
+                            1kg packs
+                          </p>
                         </div>
-                        {saveInfo?.status === 'saved' ? (
-                          <span className="rounded-full bg-cardamom/15 px-2.5 py-1 text-[10px] font-bold uppercase text-cardamom">
-                            ✓ {saveInfo.message}
-                          </span>
-                        ) : (
-                          v.is_default && (
-                            <span className="rounded-md bg-cardamom/15 px-2 py-0.5 text-[10px] font-bold uppercase text-cardamom">
-                              Default
-                            </span>
-                          )
-                        )}
+                        <span className="rounded-full bg-tamarind/10 px-3 py-1 text-[11px] font-bold uppercase text-tamarind">
+                          {prod.variants.length} Packs
+                        </span>
                       </div>
+                      <div className="grid gap-5 md:grid-cols-3">
+                        {prod.variants.map((v) => {
+                          const draft = variantDrafts[v.sku] ?? {
+                            price_inr: String(v.price_inr),
+                            compare_at_price_inr: v.compare_at_price_inr
+                              ? String(v.compare_at_price_inr)
+                              : '',
+                            stock_qty: String(v.stock_qty),
+                          };
+                          const saveInfo = variantSaveState[v.sku];
+                          const clearSavedStatus = () =>
+                            setVariantSaveState((prev) => {
+                              if (!prev[v.sku]) return prev;
+                              const next = { ...prev };
+                              delete next[v.sku];
+                              return next;
+                            });
 
-                      <div className="space-y-3 text-xs">
-                        <div>
-                          <label className="mb-1 block font-semibold text-tamarind">
-                            Selling Price (₹ INR)
-                          </label>
-                          <input
-                            type="number"
-                            value={draft.price_inr}
-                            onChange={(e) => {
-                              clearSavedStatus();
-                              setVariantDrafts((prev) => ({
-                                ...prev,
-                                [v.sku]: { ...draft, price_inr: e.target.value },
-                              }));
-                            }}
-                            className="w-full rounded-xl border border-sand bg-cream px-3 py-2 text-sm font-bold text-tamarind"
-                          />
-                        </div>
-                        <div>
-                          <label className="mb-1 block font-semibold text-tamarind">
-                            MRP / Compare-At Price (₹ INR)
-                          </label>
-                          <input
-                            type="number"
-                            value={draft.compare_at_price_inr}
-                            onChange={(e) => {
-                              clearSavedStatus();
-                              setVariantDrafts((prev) => ({
-                                ...prev,
-                                [v.sku]: { ...draft, compare_at_price_inr: e.target.value },
-                              }));
-                            }}
-                            className="w-full rounded-xl border border-sand bg-cream px-3 py-2 text-sm text-tamarind"
-                          />
-                        </div>
-                        <div>
-                          <label className="mb-1 block font-semibold text-tamarind">
-                            Available Stock (Packs)
-                          </label>
-                          <input
-                            type="number"
-                            value={draft.stock_qty}
-                            onChange={(e) => {
-                              clearSavedStatus();
-                              setVariantDrafts((prev) => ({
-                                ...prev,
-                                [v.sku]: { ...draft, stock_qty: e.target.value },
-                              }));
-                            }}
-                            className="w-full rounded-xl border border-sand bg-cream px-3 py-2 text-sm font-bold text-tamarind"
-                          />
-                        </div>
+                          return (
+                            <div
+                              key={v.sku}
+                              className={`rounded-2xl border bg-white p-6 space-y-4 shadow-xs transition ${
+                                saveInfo?.status === 'saved'
+                                  ? 'border-cardamom/50 ring-2 ring-cardamom/15'
+                                  : saveInfo?.status === 'error'
+                                    ? 'border-terracotta/50'
+                                    : 'border-sand'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between">
+                                <div>
+                                  <span className="rounded-full bg-tamarind px-3 py-1 text-xs font-bold text-turmeric">
+                                    {v.label} Pack
+                                  </span>
+                                  <p className="mt-1.5 text-xs font-mono text-tamarind/60">
+                                    SKU: {v.sku}
+                                  </p>
+                                </div>
+                                {saveInfo?.status === 'saved' ? (
+                                  <span className="rounded-full bg-cardamom/15 px-2.5 py-1 text-[10px] font-bold uppercase text-cardamom">
+                                    ✓ {saveInfo.message}
+                                  </span>
+                                ) : (
+                                  v.is_default && (
+                                    <span className="rounded-md bg-cardamom/15 px-2 py-0.5 text-[10px] font-bold uppercase text-cardamom">
+                                      Default
+                                    </span>
+                                  )
+                                )}
+                              </div>
+
+                              <div className="space-y-3 text-xs">
+                                <div>
+                                  <label className="mb-1 block font-semibold text-tamarind">
+                                    Selling Price (₹ INR)
+                                  </label>
+                                  <input
+                                    type="number"
+                                    value={draft.price_inr}
+                                    onChange={(e) => {
+                                      clearSavedStatus();
+                                      setVariantDrafts((prev) => ({
+                                        ...prev,
+                                        [v.sku]: { ...draft, price_inr: e.target.value },
+                                      }));
+                                    }}
+                                    className="w-full rounded-xl border border-sand bg-cream px-3 py-2 text-sm font-bold text-tamarind"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="mb-1 block font-semibold text-tamarind">
+                                    MRP / Compare-At Price (₹ INR)
+                                  </label>
+                                  <input
+                                    type="number"
+                                    value={draft.compare_at_price_inr}
+                                    onChange={(e) => {
+                                      clearSavedStatus();
+                                      setVariantDrafts((prev) => ({
+                                        ...prev,
+                                        [v.sku]: { ...draft, compare_at_price_inr: e.target.value },
+                                      }));
+                                    }}
+                                    className="w-full rounded-xl border border-sand bg-cream px-3 py-2 text-sm text-tamarind"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="mb-1 block font-semibold text-tamarind">
+                                    Available Stock (Packs)
+                                  </label>
+                                  <input
+                                    type="number"
+                                    value={draft.stock_qty}
+                                    onChange={(e) => {
+                                      clearSavedStatus();
+                                      setVariantDrafts((prev) => ({
+                                        ...prev,
+                                        [v.sku]: { ...draft, stock_qty: e.target.value },
+                                      }));
+                                    }}
+                                    className="w-full rounded-xl border border-sand bg-cream px-3 py-2 text-sm font-bold text-tamarind"
+                                  />
+                                </div>
+                              </div>
+
+                              {saveInfo?.status === 'saved' && (
+                                <div className="rounded-xl border border-cardamom/30 bg-cardamom/10 px-3 py-2 text-xs font-semibold text-cardamom">
+                                  ✓ {v.label} pack saved in database (₹{draft.price_inr} • Stock:{' '}
+                                  {draft.stock_qty})
+                                </div>
+                              )}
+
+                              {saveInfo?.status === 'error' && (
+                                <div className="rounded-xl border border-terracotta/35 bg-terracotta/10 px-3 py-2 text-xs font-semibold text-terracotta">
+                                  {saveInfo.message}
+                                </div>
+                              )}
+
+                              <button
+                                type="button"
+                                disabled={saveInfo?.status === 'saving'}
+                                onClick={() => handleSaveVariant(v.sku)}
+                                className={`flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-semibold text-cream transition cursor-pointer disabled:opacity-60 ${
+                                  saveInfo?.status === 'saved'
+                                    ? 'bg-cardamom hover:bg-cardamom/90'
+                                    : 'bg-tamarind hover:bg-terracotta'
+                                }`}
+                              >
+                                <Save className="h-3.5 w-3.5" />
+                                {saveInfo?.status === 'saving'
+                                  ? `Saving ${v.label}...`
+                                  : saveInfo?.status === 'saved'
+                                    ? `Saved ${v.label} ✓`
+                                    : `Save ${v.label} to Supabase`}
+                              </button>
+                            </div>
+                          );
+                        })}
                       </div>
-
-                      {saveInfo?.status === 'saved' && (
-                        <div className="rounded-xl border border-cardamom/30 bg-cardamom/10 px-3 py-2 text-xs font-semibold text-cardamom">
-                          ✓ {v.label} pack saved in database (₹{draft.price_inr} • Stock: {draft.stock_qty})
-                        </div>
-                      )}
-
-                      {saveInfo?.status === 'error' && (
-                        <div className="rounded-xl border border-terracotta/35 bg-terracotta/10 px-3 py-2 text-xs font-semibold text-terracotta">
-                          {saveInfo.message}
-                        </div>
-                      )}
-
-                      <button
-                        type="button"
-                        disabled={saveInfo?.status === 'saving'}
-                        onClick={() => handleSaveVariant(v.sku)}
-                        className={`flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-semibold text-cream transition cursor-pointer disabled:opacity-60 ${
-                          saveInfo?.status === 'saved'
-                            ? 'bg-cardamom hover:bg-cardamom/90'
-                            : 'bg-tamarind hover:bg-terracotta'
-                        }`}
-                      >
-                        <Save className="h-3.5 w-3.5" />
-                        {saveInfo?.status === 'saving'
-                          ? `Saving ${v.label}...`
-                          : saveInfo?.status === 'saved'
-                            ? `Saved ${v.label} ✓`
-                            : `Save ${v.label} to Supabase`}
-                      </button>
                     </div>
-                  );
-                })}
+                  ),
+                )}
               </div>
             )}
 

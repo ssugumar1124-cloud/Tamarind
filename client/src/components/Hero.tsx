@@ -12,7 +12,7 @@ export function Hero({ variants = [] }: { variants?: ProductVariant[] }) {
     <section className="relative overflow-hidden border-b border-sand bg-gradient-to-br from-cream via-sand/40 to-cream">
       <div className="mx-auto grid max-w-7xl items-center gap-6 px-4 py-7 sm:gap-8 sm:px-6 sm:py-12 lg:grid-cols-12 lg:gap-x-10 lg:gap-y-6 lg:px-8 lg:py-20">
         <h1 className="lg:col-span-7 lg:row-start-1 lg:self-end font-display text-3xl font-bold tracking-tight text-tamarind sm:text-5xl lg:text-6xl leading-[1.1] animate-fade-up">
-          Pure Sun-Cured{' '}
+          Premium Sun-Cured{' '}
           <span className="text-terracotta italic">Seedless Tamarind</span>
         </h1>
 
@@ -43,9 +43,10 @@ export function Hero({ variants = [] }: { variants?: ProductVariant[] }) {
 
         <div className="lg:col-span-7 lg:row-start-2 lg:self-start space-y-5 sm:space-y-6 animate-fade-up [animation-delay:140ms]">
           <p className="max-w-xl text-sm text-tamarind/75 sm:text-lg leading-relaxed">
-            Hand-deseeded heirloom tamarind aged naturally for rich tangy depth — zero
-            preservatives, zero added salt, and zero husks. Available in{' '}
-            <strong className="text-tamarind">250g, 500g &amp; 1kg</strong> fresh-sealed packs.
+            Hand-deseeded <strong className="text-tamarind">Premium Seedless</strong> pouches &amp;
+            fresh <strong className="text-tamarind">Classic Natural</strong> box packs — zero
+            preservatives, zero added salt. Available in{' '}
+            <strong className="text-tamarind">250g, 500g &amp; 1kg</strong>.
           </p>
 
           <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 pt-1">

@@ -74,6 +74,12 @@ export interface AdminOverview {
     slug: string;
     variants: ProductVariant[];
   };
+  products?: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    variants: ProductVariant[];
+  }>;
   utm_events: Array<{
     id: string;
     session_id: string;

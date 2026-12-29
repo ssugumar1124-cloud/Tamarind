@@ -14,47 +14,58 @@ async function seedSupabase() {
     process.exit(1);
   }
 
+  const catalogOnly = process.argv.includes('--catalog-only');
+
   console.log('[Seed] Seeding categories...');
   const { error: catErr } = await supabaseAdmin
     .from('categories')
     .upsert(FALLBACK_CATEGORIES, { onConflict: 'slug' });
   if (catErr) throw catErr;
 
-  console.log('[Seed] Seeding Tamarind product...');
-  const prod = FALLBACK_PRODUCTS[0];
-  const { data: upsertedProd, error: prodErr } = await supabaseAdmin
-    .from('products')
-    .upsert(
-      {
-        slug: prod.slug,
-        sku: prod.sku,
-        name: prod.name,
-        subtitle: prod.subtitle,
-        description: prod.description,
-        origin: prod.origin,
-        ingredients: prod.ingredients,
-        certifications: prod.certifications,
-        category_slug: prod.category_slug,
-        price_inr: prod.price_inr,
-        compare_at_price_inr: prod.compare_at_price_inr,
-        weight_label: prod.weight_label,
-        stock_qty: prod.stock_qty,
-        is_available: prod.is_available,
-        is_featured: prod.is_featured,
-        is_reel_featured: prod.is_reel_featured,
-        image_url: prod.image_url,
-        gallery_urls: prod.gallery_urls,
-        google_product_category: prod.google_product_category,
-      },
-      { onConflict: 'slug' },
-    )
-    .select('id, name')
-    .single();
-  if (prodErr || !upsertedProd) throw prodErr ?? new Error('Failed to upsert product');
+  const productIdBySlug = new Map<string, { id: string; name: string }>();
+  for (const prod of FALLBACK_PRODUCTS) {
+    console.log(`[Seed] Syncing product: ${prod.name}...`);
+    const { data: existingProd } = await supabaseAdmin
+      .from('products')
+      .select('id, price_inr, compare_at_price_inr, stock_qty')
+      .eq('slug', prod.slug)
+      .maybeSingle();
 
-  console.log('[Seed] Seeding 250g, 500g, 1kg variants...');
-  const { error: varErr } = await supabaseAdmin.from('product_variants').upsert(
-    prod.variants.map((v) => ({
+    const prodPayload = {
+      slug: prod.slug,
+      sku: prod.sku,
+      name: prod.name,
+      subtitle: prod.subtitle,
+      description: prod.description,
+      origin: prod.origin,
+      ingredients: prod.ingredients,
+      certifications: prod.certifications,
+      category_slug: prod.category_slug,
+      price_inr: catalogOnly && existingProd ? existingProd.price_inr : prod.price_inr,
+      compare_at_price_inr:
+        catalogOnly && existingProd
+          ? existingProd.compare_at_price_inr
+          : prod.compare_at_price_inr,
+      weight_label: prod.weight_label,
+      stock_qty: catalogOnly && existingProd ? existingProd.stock_qty : prod.stock_qty,
+      is_available: prod.is_available,
+      is_featured: prod.is_featured,
+      is_reel_featured: prod.is_reel_featured,
+      image_url: prod.image_url,
+      gallery_urls: prod.gallery_urls,
+      google_product_category: prod.google_product_category,
+    };
+
+    const { data: upsertedProd, error: prodErr } = await supabaseAdmin
+      .from('products')
+      .upsert(prodPayload, { onConflict: 'slug' })
+      .select('id, name')
+      .single();
+    if (prodErr || !upsertedProd) throw prodErr ?? new Error(`Failed to upsert ${prod.slug}`);
+    productIdBySlug.set(prod.slug, upsertedProd);
+
+    console.log(`[Seed] Syncing ${prod.variants.map((v) => v.label).join(', ')} variants for ${prod.slug}...`);
+    const variantRows = prod.variants.map((v) => ({
       product_id: upsertedProd.id,
       sku: v.sku,
       label: v.label,
@@ -62,27 +73,48 @@ async function seedSupabase() {
       compare_at_price_inr: v.compare_at_price_inr,
       stock_qty: v.stock_qty,
       is_default: v.is_default,
-    })),
-    { onConflict: 'sku' },
+    }));
+    const { error: varErr } = await supabaseAdmin
+      .from('product_variants')
+      .upsert(variantRows, { onConflict: 'sku', ignoreDuplicates: catalogOnly });
+    if (varErr) throw varErr;
+  }
+
+  const upsertedProd = productIdBySlug.get(FALLBACK_PRODUCTS[0].slug)!;
+
+  // Read live variant prices so social link titles always reflect current DB prices
+  const { data: liveVariants } = await supabaseAdmin.from('product_variants').select('sku, price_inr');
+  const livePriceBySku = new Map<string, number>(
+    (liveVariants ?? []).map((v) => [String(v.sku), Number(v.price_inr)]),
   );
-  if (varErr) throw varErr;
 
   console.log('[Seed] Seeding social bio links...');
   await supabaseAdmin.from('social_links').delete().neq('id', '00000000-0000-0000-0000-000000000000');
   const { error: slErr } = await supabaseAdmin.from('social_links').insert(
-    FALLBACK_SOCIAL_LINKS.map((l) => ({
-      title: l.title,
-      subtitle: l.subtitle,
-      badge: l.badge,
-      target_url: l.target_url,
-      platform: l.platform,
-      product_id: upsertedProd.id,
-      image_url: l.image_url,
-      sort_order: l.sort_order,
-      is_active: true,
-    })),
+    FALLBACK_SOCIAL_LINKS.map((l) => {
+      const skuMatch = l.target_url.match(/variant=([^&]+)/);
+      const skuPrice = skuMatch ? livePriceBySku.get(skuMatch[1]) : undefined;
+      const syncedTitle =
+        skuPrice !== undefined ? l.title.replace(/\(₹[\d.]+\)/, `(₹${skuPrice})`) : l.title;
+      return {
+        title: syncedTitle,
+        subtitle: l.subtitle,
+        badge: l.badge,
+        target_url: l.target_url,
+        platform: l.platform,
+        product_id: (l.product_slug && productIdBySlug.get(l.product_slug)?.id) || upsertedProd.id,
+        image_url: l.image_url,
+        sort_order: l.sort_order,
+        is_active: true,
+      };
+    }),
   );
   if (slErr) throw slErr;
+
+  if (catalogOnly) {
+    console.log('[Seed] Catalog-only sync complete! Existing prices preserved; Premium & Classic Box updated.');
+    return;
+  }
 
   console.log('[Seed] Seeding dummy UTM traffic events...');
   const { error: utmErr } = await supabaseAdmin.from('utm_events').insert([

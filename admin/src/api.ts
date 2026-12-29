@@ -1,6 +1,14 @@
+const PRODUCTION_API_BASE = 'https://tamarind-b25w.onrender.com/api';
+
 function resolveApiBase(): string {
   const raw = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim();
-  if (!raw) return '/api';
+  const isLocalHost =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+  if (!raw || (!isLocalHost && raw.includes('localhost'))) {
+    return isLocalHost ? '/api' : PRODUCTION_API_BASE;
+  }
   const clean = raw.replace(/\/+$/, '');
   return clean.endsWith('/api') ? clean : `${clean}/api`;
 }

@@ -25,8 +25,16 @@ import { adminApi, type AdminOverview } from './api';
 type AdminTab = 'overview' | 'orders' | 'inventory' | 'traffic' | 'integrations';
 
 const BRAND_NAME = (import.meta.env.VITE_BRAND_NAME as string | undefined) || 'Sindhuja Fin Tamarind';
+const IS_LOCAL_HOST =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+const RAW_STOREFRONT_URL = (import.meta.env.VITE_STOREFRONT_URL as string | undefined)?.trim();
 const STOREFRONT_URL = (
-  (import.meta.env.VITE_STOREFRONT_URL as string | undefined) || 'http://localhost:5173'
+  !RAW_STOREFRONT_URL || (!IS_LOCAL_HOST && RAW_STOREFRONT_URL.includes('localhost'))
+    ? IS_LOCAL_HOST
+      ? 'http://localhost:5173'
+      : 'https://tamarind-client.vercel.app'
+    : RAW_STOREFRONT_URL
 ).replace(/\/+$/, '');
 const ADMIN_KEY_STORAGE = 'tamarind_admin_key';
 

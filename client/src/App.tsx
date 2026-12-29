@@ -30,9 +30,12 @@ function AnalyticsListener() {
 
   // Direct Instagram / Reel deep-link: ?order=TAM-500G opens Customer Details checkout immediately
   useEffect(() => {
+    if (location.pathname.startsWith('/track-order')) return;
+
     const params = new URLSearchParams(location.search);
     const orderSku = params.get('order')?.trim().toUpperCase();
-    if (!orderSku || handledOrderParamRef.current === orderSku) return;
+    if (!orderSku || !['TAM-250G', 'TAM-500G', 'TAM-1KG'].includes(orderSku)) return;
+    if (handledOrderParamRef.current === orderSku) return;
 
     handledOrderParamRef.current = orderSku;
     params.delete('order');

@@ -47,6 +47,23 @@ const ORDER_STATUS_OPTIONS = [
   'cancelled',
 ];
 
+function getOrderStatusBadgeClass(status: string): string {
+  switch (status) {
+    case 'confirmed':
+      return 'bg-sky-100 text-sky-800';
+    case 'packed':
+      return 'bg-amber-100 text-amber-800';
+    case 'shipped':
+      return 'bg-purple-100 text-purple-800';
+    case 'delivered':
+      return 'bg-cardamom/15 text-cardamom';
+    case 'cancelled':
+      return 'bg-terracotta/15 text-terracotta';
+    default:
+      return 'bg-sand text-tamarind/75';
+  }
+}
+
 function buildWhatsAppUrl(phone: string, message: string) {
   const digits = phone.replace(/\D/g, '');
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
@@ -74,6 +91,10 @@ export function App() {
   >({});
   const [trackingDrafts, setTrackingDrafts] = useState<
     Record<string, { courier: string; tracking_number: string }>
+  >({});
+  const [orderStatusDrafts, setOrderStatusDrafts] = useState<Record<string, string>>({});
+  const [orderSaveState, setOrderSaveState] = useState<
+    Record<string, { status: 'saving' | 'saved' | 'error'; message?: string }>
   >({});
 
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -109,13 +130,16 @@ export function App() {
       }
       setVariantDrafts(drafts);
       const tDrafts: Record<string, { courier: string; tracking_number: string }> = {};
+      const sDrafts: Record<string, string> = {};
       for (const o of overview.orders ?? []) {
         tDrafts[o.order_number] = {
           courier: o.shipping_address?._tracking?.courier ?? '',
           tracking_number: o.shipping_address?._tracking?.tracking_number ?? '',
         };
+        sDrafts[o.order_number] = o.order_status;
       }
       setTrackingDrafts(tDrafts);
+      setOrderStatusDrafts(sDrafts);
       setIsUnlocked(true);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to load admin data';
@@ -159,9 +183,13 @@ export function App() {
   };
 
   const handleOrderStatusChange = async (orderNumber: string, newStatus: string) => {
+    setOrderStatusDrafts((prev) => ({ ...prev, [orderNumber]: newStatus }));
+    setOrderSaveState((prev) => ({ ...prev, [orderNumber]: { status: 'saving' } }));
     try {
       const t = trackingDrafts[orderNumber];
-      await adminApi.updateOrderStatus(adminKey, orderNumber, newStatus, t);
+      const res = await adminApi.updateOrderStatus(adminKey, orderNumber, newStatus, t);
+      const savedStatus = res.order?.order_status || newStatus;
+      setOrderStatusDrafts((prev) => ({ ...prev, [orderNumber]: savedStatus }));
       setData((prev) =>
         prev
           ? {
@@ -170,7 +198,7 @@ export function App() {
                 o.order_number === orderNumber
                   ? {
                       ...o,
-                      order_status: newStatus,
+                      order_status: savedStatus,
                       shipping_address: {
                         ...o.shipping_address,
                         _tracking: t,
@@ -181,9 +209,18 @@ export function App() {
             }
           : prev,
       );
-      showToast(`Order ${orderNumber} updated to "${newStatus}"`);
+      setOrderSaveState((prev) => ({
+        ...prev,
+        [orderNumber]: { status: 'saved', message: `Saved: ${savedStatus.toUpperCase()}` },
+      }));
+      showToast(`Order ${orderNumber} saved as "${savedStatus}"`);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to update order status');
+      const msg = err instanceof Error ? err.message : 'Failed to update order status';
+      setOrderSaveState((prev) => ({
+        ...prev,
+        [orderNumber]: { status: 'error', message: msg },
+      }));
+      showToast(msg);
     }
   };
 
@@ -568,7 +605,11 @@ export function App() {
                           </div>
                           <div className="text-right">
                             <p className="font-bold text-tamarind">₹{o.total_inr}</p>
-                            <span className="inline-block rounded-full bg-cardamom/15 px-2 py-0.5 text-[10px] font-bold uppercase text-cardamom">
+                            <span
+                              className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${getOrderStatusBadgeClass(
+                                o.order_status,
+                              )}`}
+                            >
                               {o.order_status}
                             </span>
                           </div>
@@ -666,18 +707,44 @@ export function App() {
                               {o.utm_source || 'direct'}
                             </span>
                           </td>
-                          <td className="py-3.5 pr-4 space-y-1.5">
+                          <td className="py-3.5 pr-4 space-y-1.5 min-w-[230px]">
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${getOrderStatusBadgeClass(
+                                  o.order_status,
+                                )}`}
+                              >
+                                {o.order_status}
+                              </span>
+                              {orderSaveState[o.order_number]?.status === 'saving' && (
+                                <span className="text-[10px] font-semibold text-tamarind/60">
+                                  Saving...
+                                </span>
+                              )}
+                              {orderSaveState[o.order_number]?.status === 'saved' && (
+                                <span className="text-[10px] font-bold text-cardamom">
+                                  ✓ {orderSaveState[o.order_number]?.message}
+                                </span>
+                              )}
+                            </div>
                             <select
-                              value={o.order_status}
-                              onChange={(e) => handleOrderStatusChange(o.order_number, e.target.value)}
+                              value={orderStatusDrafts[o.order_number] ?? o.order_status}
+                              onChange={(e) =>
+                                handleOrderStatusChange(o.order_number, e.target.value)
+                              }
                               className="w-full rounded-lg border border-sand bg-white px-2.5 py-1.5 text-xs font-semibold text-tamarind"
                             >
                               {ORDER_STATUS_OPTIONS.map((st) => (
                                 <option key={st} value={st}>
-                                  {st}
+                                  {st.toUpperCase()}
                                 </option>
                               ))}
                             </select>
+                            {orderSaveState[o.order_number]?.status === 'error' && (
+                              <p className="text-[10px] font-semibold text-terracotta">
+                                {orderSaveState[o.order_number]?.message}
+                              </p>
+                            )}
                             <div className="flex gap-1">
                               <input
                                 value={trackingDrafts[o.order_number]?.courier ?? ''}
@@ -709,9 +776,15 @@ export function App() {
                               />
                               <button
                                 type="button"
-                                onClick={() => handleOrderStatusChange(o.order_number, o.order_status)}
-                                title="Save courier & tracking ID"
-                                className="rounded bg-tamarind px-2 py-1 text-[10px] font-bold text-cream hover:bg-terracotta cursor-pointer"
+                                disabled={orderSaveState[o.order_number]?.status === 'saving'}
+                                onClick={() =>
+                                  handleOrderStatusChange(
+                                    o.order_number,
+                                    orderStatusDrafts[o.order_number] ?? o.order_status,
+                                  )
+                                }
+                                title="Save order status, courier & tracking ID"
+                                className="rounded bg-tamarind px-2 py-1 text-[10px] font-bold text-cream hover:bg-terracotta cursor-pointer disabled:opacity-50"
                               >
                                 Save
                               </button>

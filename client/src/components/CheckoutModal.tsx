@@ -399,7 +399,6 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
                   minLength={2}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Karthik Subramanian"
                   className="w-full rounded-xl border border-sand bg-white px-3.5 py-2.5 text-sm focus:border-turmeric focus:outline-none"
                 />
               </div>
@@ -412,7 +411,6 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
                   minLength={8}
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="9876543210"
                   className="w-full rounded-xl border border-sand bg-white px-3.5 py-2.5 text-sm focus:border-turmeric focus:outline-none"
                 />
               </div>
@@ -424,7 +422,6 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
                   minLength={8}
                   value={alternatePhone}
                   onChange={(e) => setAlternatePhone(e.target.value)}
-                  placeholder="Backup phone for delivery"
                   className="w-full rounded-xl border border-sand bg-white px-3.5 py-2.5 text-sm focus:border-turmeric focus:outline-none"
                 />
               </div>
@@ -435,7 +432,6 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
                   className="w-full rounded-xl border border-sand bg-white px-3.5 py-2.5 text-sm focus:border-turmeric focus:outline-none"
                 />
               </div>
@@ -449,7 +445,6 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
                   minLength={3}
                   value={line1}
                   onChange={(e) => setLine1(e.target.value)}
-                  placeholder="House / Flat No., Street Name"
                   className="w-full rounded-xl border border-sand bg-white px-3.5 py-2.5 text-sm focus:border-turmeric focus:outline-none"
                 />
               </div>
@@ -466,7 +461,6 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
                   inputMode="numeric"
                   value={postalCode}
                   onChange={(e) => setPostalCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="600001"
                   className="w-full rounded-xl border border-sand bg-white px-3.5 py-2.5 text-sm font-semibold tracking-wider focus:border-turmeric focus:outline-none"
                 />
                 {pinLookupStatus === 'loading' && (
@@ -508,7 +502,6 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
                   <input
                     value={selectedPlace}
                     onChange={(e) => setSelectedPlace(e.target.value)}
-                    placeholder="Area / Locality (auto-loads on 6-digit PIN)"
                     className="w-full rounded-xl border border-sand bg-white px-3.5 py-2.5 text-sm focus:border-turmeric focus:outline-none"
                   />
                 )}
@@ -566,7 +559,6 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
                     required
                     value={customCity}
                     onChange={(e) => setCustomCity(e.target.value)}
-                    placeholder="Type your city or town name"
                     className="w-full rounded-xl border border-sand bg-white px-3.5 py-2.5 text-sm focus:border-turmeric focus:outline-none"
                   />
                 </div>

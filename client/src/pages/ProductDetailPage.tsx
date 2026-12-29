@@ -368,7 +368,7 @@ export function ProductDetailPage() {
                   </p>
                   <p className="mt-0.5 font-bold text-tamarind">
                     {product.slug.includes('classic') || product.slug.includes('box')
-                      ? 'Sealed Food-Grade Box + Label'
+                      ? 'Sealed Clear Cover + FSSAI Label'
                       : 'Resealable Airtight Pouch'}
                   </p>
                 </div>

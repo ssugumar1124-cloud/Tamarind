@@ -299,7 +299,7 @@ export function App() {
             </div>
             <h1 className="font-display text-2xl font-bold text-tamarind">Sign in to Admin</h1>
             <p className="text-xs text-tamarind/70">
-              Manage orders, Premium &amp; Classic Box stock &amp; pricing, Instagram UTM analytics, and
+              Manage orders, Premium &amp; Classic Cover stock &amp; pricing, Instagram UTM analytics, and
               product feeds.
             </p>
 

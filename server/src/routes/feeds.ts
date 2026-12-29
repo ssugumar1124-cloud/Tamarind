@@ -23,9 +23,9 @@ function escapeXml(value: string): string {
 
 function resolveVariantImagePath(sku: string, fallbackUrl: string): string {
   const upper = sku.toUpperCase();
-  if (upper === 'TAM-CLS-250G') return '/images/tamarind/tamarind-classic-250g-box.jpg';
-  if (upper === 'TAM-CLS-500G') return '/images/tamarind/tamarind-classic-500g-box.jpg';
-  if (upper === 'TAM-CLS-1KG') return '/images/tamarind/tamarind-classic-1kg-box.jpg';
+  if (upper === 'TAM-CLS-250G') return '/images/tamarind/tamarind-classic-250g-cover.jpg';
+  if (upper === 'TAM-CLS-500G') return '/images/tamarind/tamarind-classic-500g-cover.jpg';
+  if (upper === 'TAM-CLS-1KG') return '/images/tamarind/tamarind-classic-1kg-cover.jpg';
   if (upper === 'TAM-250G') return '/images/tamarind/tamarind-250g-pouch.jpg';
   if (upper === 'TAM-500G') return '/images/tamarind/tamarind-500g-pouch.jpg';
   if (upper === 'TAM-1KG') return '/images/tamarind/tamarind-1kg-pouch.jpg';
@@ -182,7 +182,7 @@ feedsRouter.get('/google-merchant.xml', async (_req, res, next) => {
   <channel>
     <title>${escapeXml(env.BRAND_NAME)} Product Feed</title>
     <link>${escapeXml(env.STORE_URL)}</link>
-    <description>Premium Seedless Tamarind Pouches &amp; Classic Natural Tamarind Box Packs (250g, 500g, 1kg)</description>
+    <description>Premium Seedless Tamarind Pouches &amp; Classic Natural Tamarind Cover Packs (250g, 500g, 1kg)</description>
 ${itemsXml}
   </channel>
 </rss>`;

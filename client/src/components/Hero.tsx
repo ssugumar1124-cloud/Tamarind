@@ -44,7 +44,7 @@ export function Hero({ variants = [] }: { variants?: ProductVariant[] }) {
         <div className="lg:col-span-7 lg:row-start-2 lg:self-start space-y-5 sm:space-y-6 animate-fade-up [animation-delay:140ms]">
           <p className="max-w-xl text-sm text-tamarind/75 sm:text-lg leading-relaxed">
             Hand-deseeded <strong className="text-tamarind">Premium Seedless</strong> pouches &amp;
-            fresh <strong className="text-tamarind">Classic Natural</strong> box packs — zero
+            fresh <strong className="text-tamarind">Classic Natural</strong> cover packs — zero
             preservatives, zero added salt. Available in{' '}
             <strong className="text-tamarind">250g, 500g &amp; 1kg</strong>.
           </p>

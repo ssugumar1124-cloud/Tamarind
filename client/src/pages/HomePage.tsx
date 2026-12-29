@@ -53,23 +53,23 @@ export function HomePage() {
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between mb-10">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-terracotta">
-              {isClassicBox ? 'New • Sealed Box Pack With Label' : 'Premium Range • Seedless Pouches'}
+              {isClassicBox ? 'New • Sealed Cover Pack With FSSAI Label' : 'Premium Range • Seedless Pouches'}
             </p>
             <h2 className="mt-1 font-display text-3xl font-bold text-tamarind sm:text-4xl">
               {isClassicBox
-                ? 'Classic Tamarind (Box Pack) — 250g, 500g & 1kg'
+                ? 'Classic Tamarind (Cover Pack) — 250g, 500g & 1kg'
                 : 'Premium Seedless Tamarind — 250g, 500g & 1kg'}
             </h2>
             <p className="mt-1.5 text-sm text-tamarind/70">
               {isClassicBox
-                ? 'Fresh natural Dindigul tamarind block hygienically packed in a clear snap-lid box with label.'
+                ? 'Fresh natural Dindigul tamarind packed in a sealed clear cover with FSSAI Lic. 22426050000330 & address label.'
                 : 'Premium hand-cleaned, sun-cured Dindigul seedless tamarind packed fresh for everyday cooking.'}
             </p>
           </div>
           {isClassicBox && (
             <span className="inline-flex self-start md:self-auto items-center gap-1.5 rounded-full bg-cardamom/15 px-3.5 py-1.5 text-xs font-bold text-cardamom">
               <Sparkles className="h-3.5 w-3.5" />
-              Value Box Packs
+              Value Cover Packs
             </span>
           )}
         </div>
@@ -88,10 +88,10 @@ export function HomePage() {
 
             const badgeText = isClassicBox
               ? variant.label === '500g'
-                ? 'POPULAR BOX'
+                ? 'POPULAR COVER'
                 : variant.label === '1kg'
-                  ? 'FAMILY BOX'
-                  : 'STARTER BOX'
+                  ? 'FAMILY COVER'
+                  : 'STARTER COVER'
               : variant.label === '500g'
                 ? 'PREMIUM POPULAR'
                 : variant.label === '1kg'
@@ -100,7 +100,7 @@ export function HomePage() {
 
             const packImage = resolveTamarindImage(product.image_url, variant.sku);
             const cardTitle = isClassicBox
-              ? `Classic Tamarind Box — ${variant.label}`
+              ? `Classic Tamarind Cover — ${variant.label}`
               : `Premium Seedless Tamarind — ${variant.label}`;
 
             return (
@@ -253,7 +253,7 @@ export function HomePage() {
             <CheckCircle2 className="h-5 w-5 text-cardamom" />
             <h3 className="font-display text-lg font-bold text-tamarind">Premium &amp; Classic Choice</h3>
             <p className="text-xs leading-relaxed text-tamarind/70">
-              Pick hand-deseeded Premium Seedless pouches or value Classic Natural tamarind box packs
+              Pick hand-deseeded Premium Seedless pouches or value Classic Natural sealed cover packs
               in 250g, 500g, and 1kg.
             </p>
           </div>
@@ -261,8 +261,8 @@ export function HomePage() {
             <Sparkles className="h-5 w-5 text-terracotta" />
             <h3 className="font-display text-lg font-bold text-tamarind">Hygienically Packed Fresh</h3>
             <p className="text-xs leading-relaxed text-tamarind/70">
-              Sealed in airtight pouches and snap-lid boxes with top label to stay fresh for up to 12
-              months. FSSAI Lic. No: <strong className="text-tamarind">{BRAND_CONFIG.fssaiNumber}</strong>.
+              Sealed in airtight pouches and clear cover packs with FSSAI &amp; address label to stay
+              fresh for up to 12 months. FSSAI Lic. No: <strong className="text-tamarind">{BRAND_CONFIG.fssaiNumber}</strong>.
             </p>
           </div>
         </section>

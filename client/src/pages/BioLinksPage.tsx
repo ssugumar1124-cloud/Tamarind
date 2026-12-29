@@ -145,7 +145,7 @@ export function BioLinksPage() {
             <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-turmeric">
               <Sparkles className="h-3.5 w-3.5" />
               {tamarindProduct.slug.includes('classic') || tamarindProduct.slug.includes('box')
-                ? 'Classic Tamarind Box Packs'
+                ? 'Classic Tamarind Cover Packs'
                 : 'Premium Seedless Pouches'}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

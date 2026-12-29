@@ -5,6 +5,7 @@ import { isSupabaseConfigured, supabaseAdmin } from '../config/supabase.js';
 import { FALLBACK_CATEGORIES, FALLBACK_PRODUCTS, FALLBACK_SOCIAL_LINKS } from '../data/fallbackCatalog.js';
 import { listProducts } from '../services/catalogService.js';
 import {
+  notifyOrderConfirmed,
   notifyOrderStatusUpdated,
   sendTestEmail,
   type NotificationOrderPayload,
@@ -396,6 +397,57 @@ adminRouter.post('/test-email', async (_req, res, next) => {
   try {
     const result = await sendTestEmail();
     res.status(result.sent ? 200 : 502).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRouter.post('/orders/:orderNumber/notify', async (req, res, next) => {
+  try {
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured' });
+      return;
+    }
+
+    const orderNumber = req.params.orderNumber.trim().toUpperCase();
+    const { data: dbOrder, error } = await supabaseAdmin
+      .from('orders')
+      .select(
+        'order_number, customer_name, customer_email, customer_phone, total_inr, order_status, payment_status, shipping_address, order_items(product_name, variant_label, quantity, line_total_inr)',
+      )
+      .eq('order_number', orderNumber)
+      .maybeSingle();
+
+    if (error || !dbOrder) {
+      res.status(404).json({ error: error?.message || `Order ${orderNumber} not found` });
+      return;
+    }
+
+    if (dbOrder.payment_status !== 'paid') {
+      res.status(400).json({
+        error: `Order ${orderNumber} payment status is "${dbOrder.payment_status}". Confirmation email is only sent for paid orders.`,
+      });
+      return;
+    }
+
+    const payload: NotificationOrderPayload = {
+      order_number: dbOrder.order_number,
+      customer_name: dbOrder.customer_name,
+      customer_email: dbOrder.customer_email,
+      customer_phone: dbOrder.customer_phone,
+      total_inr: Number(dbOrder.total_inr),
+      order_status: dbOrder.order_status,
+      payment_status: dbOrder.payment_status,
+      shipping_address: dbOrder.shipping_address as NotificationOrderPayload['shipping_address'],
+      items: (dbOrder.order_items as NotificationOrderPayload['items']) ?? [],
+    };
+
+    const notifications = await notifyOrderConfirmed(payload);
+    res.status(notifications.email_customer || notifications.email_owner ? 200 : 502).json({
+      order_number: dbOrder.order_number,
+      customer_email: dbOrder.customer_email,
+      notifications,
+    });
   } catch (err) {
     next(err);
   }

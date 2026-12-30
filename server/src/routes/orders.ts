@@ -424,7 +424,18 @@ ordersRouter.post('/verify-payment', async (req, res, next) => {
 
     const notifications = notifyPayload
       ? await notifyOrderConfirmed(notifyPayload)
-      : { email_customer: false, email_owner: false, whatsapp_owner: false, whatsapp_customer: false, webhook: false };
+      : { email_customer: false, email_owner: false, webhook: false, sent_at: new Date().toISOString() };
+
+    if (supabaseAdmin && notifyPayload) {
+      const currentAddr =
+        notifyPayload.shipping_address && typeof notifyPayload.shipping_address === 'object'
+          ? (notifyPayload.shipping_address as Record<string, unknown>)
+          : {};
+      await supabaseAdmin
+        .from('orders')
+        .update({ shipping_address: { ...currentAddr, _notifications: notifications } })
+        .eq('order_number', order_number);
+    }
 
     res.json({
       verified: true,
@@ -499,17 +510,28 @@ ordersRouter.post('/razorpay-webhook', async (req, res, next) => {
             .maybeSingle();
 
           if (updatedOrder) {
-            void notifyOrderConfirmed({
-              order_number: updatedOrder.order_number,
-              customer_name: updatedOrder.customer_name,
-              customer_email: updatedOrder.customer_email,
-              customer_phone: updatedOrder.customer_phone,
-              total_inr: Number(updatedOrder.total_inr),
-              order_status: updatedOrder.order_status,
-              payment_status: updatedOrder.payment_status,
-              shipping_address: updatedOrder.shipping_address as NotificationOrderPayload['shipping_address'],
-              items: (updatedOrder.order_items as NotificationOrderPayload['items']) ?? [],
-            });
+            const currentAddr =
+              updatedOrder.shipping_address && typeof updatedOrder.shipping_address === 'object'
+                ? (updatedOrder.shipping_address as Record<string, unknown>)
+                : {};
+            const prevNotif = currentAddr._notifications as { email_customer?: boolean } | undefined;
+            if (!prevNotif?.email_customer) {
+              const notifications = await notifyOrderConfirmed({
+                order_number: updatedOrder.order_number,
+                customer_name: updatedOrder.customer_name,
+                customer_email: updatedOrder.customer_email,
+                customer_phone: updatedOrder.customer_phone,
+                total_inr: Number(updatedOrder.total_inr),
+                order_status: updatedOrder.order_status,
+                payment_status: updatedOrder.payment_status,
+                shipping_address: updatedOrder.shipping_address as NotificationOrderPayload['shipping_address'],
+                items: (updatedOrder.order_items as NotificationOrderPayload['items']) ?? [],
+              });
+              await supabaseAdmin
+                .from('orders')
+                .update({ shipping_address: { ...currentAddr, _notifications: notifications } })
+                .eq('order_number', updatedOrder.order_number);
+            }
           }
         }
       }

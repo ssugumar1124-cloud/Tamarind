@@ -69,6 +69,12 @@ export interface AdminOverview {
         requested_at?: string;
         status?: string;
       };
+      _notifications?: {
+        email_customer?: boolean;
+        email_owner?: boolean;
+        webhook?: boolean;
+        sent_at?: string;
+      };
     };
     subtotal_inr: number;
     shipping_inr: number;
@@ -220,5 +226,20 @@ export const adminApi = {
       method: 'POST',
       headers: { 'x-admin-key': adminKey },
       body: JSON.stringify(payload),
+    }),
+
+  resendOrderEmail: (adminKey: string, orderNumber: string) =>
+    request<{
+      order_number: string;
+      customer_email: string;
+      notifications: {
+        email_customer: boolean;
+        email_owner: boolean;
+        webhook: boolean;
+        sent_at: string;
+      };
+    }>(`/admin/orders/${encodeURIComponent(orderNumber)}/notify`, {
+      method: 'POST',
+      headers: { 'x-admin-key': adminKey },
     }),
 };

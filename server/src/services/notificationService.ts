@@ -227,39 +227,12 @@ async function sendEmail(
   return result.sent;
 }
 
-async function sendWhatsAppCloudMessage(toPhone: string, bodyText: string): Promise<boolean> {
-  if (!env.WHATSAPP_CLOUD_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) return false;
-  const normalized = normalizeWhatsAppPhone(toPhone);
-  if (normalized.length < 10) return false;
-
-  try {
-    const res = await fetch(
-      `https://graph.facebook.com/v21.0/${env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${env.WHATSAPP_CLOUD_TOKEN}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          messaging_product: 'whatsapp',
-          recipient_type: 'individual',
-          to: normalized,
-          type: 'text',
-          text: { preview_url: false, body: bodyText },
-        }),
-      },
-    );
-    if (!res.ok) {
-      const errText = await res.text();
-      console.warn(`[Notify:WhatsApp] Cloud API failed (${res.status}):`, errText);
-      return false;
-    }
-    return true;
-  } catch (err) {
-    console.warn('[Notify:WhatsApp] Error sending WhatsApp message:', err);
-    return false;
-  }
+function buildOwnerQuickLinks(phone: string, whatsappMessage: string, smsMessage: string) {
+  const normalized = normalizeWhatsAppPhone(phone);
+  return {
+    whatsappUrl: `https://wa.me/${normalized}?text=${encodeURIComponent(whatsappMessage)}`,
+    smsUrl: `sms:+${normalized}?body=${encodeURIComponent(smsMessage)}`,
+  };
 }
 
 async function sendWhatsAppWebhook(
@@ -304,9 +277,8 @@ async function sendWhatsAppWebhook(
 export async function notifyOrderConfirmed(order: NotificationOrderPayload): Promise<{
   email_customer: boolean;
   email_owner: boolean;
-  whatsapp_owner: boolean;
-  whatsapp_customer: boolean;
   webhook: boolean;
+  sent_at: string;
 }> {
   const trackUrl = buildTrackUrl(order.order_number);
   const itemsText = formatItemsText(order.items);
@@ -358,6 +330,21 @@ export async function notifyOrderConfirmed(order: NotificationOrderPayload): Pro
 </body>
 </html>`;
 
+  const customerWhatsAppText =
+    `Vanakkam ${order.customer_name}!\n` +
+    `Your ${env.BRAND_NAME} order ${order.order_number} (Rs. ${order.total_inr}) is Confirmed.\n` +
+    `Delivery Status: Preparing for Dispatch (Dindigul)\n` +
+    `Track live status: ${trackUrl}`;
+
+  const customerSmsText =
+    `${env.BRAND_NAME}: Order ${order.order_number} (Rs.${order.total_inr}) confirmed! Preparing for dispatch. Track: ${trackUrl}`;
+
+  const { whatsappUrl, smsUrl } = buildOwnerQuickLinks(
+    order.customer_phone,
+    customerWhatsAppText,
+    customerSmsText,
+  );
+
   const ownerText =
     `New Paid Order: ${order.order_number} (Rs. ${order.total_inr})\n\n` +
     `Customer: ${order.customer_name}\n` +
@@ -365,6 +352,7 @@ export async function notifyOrderConfirmed(order: NotificationOrderPayload): Pro
     `Email: ${order.customer_email}\n` +
     `Address: ${addressLine || '-'}\n\n` +
     `Items:\n${itemsText}\n\n` +
+    `1-Tap WhatsApp to Customer: ${whatsappUrl}\n` +
     `Tracking page: ${trackUrl}`;
 
   const ownerHtml = `<!doctype html>
@@ -374,29 +362,26 @@ export async function notifyOrderConfirmed(order: NotificationOrderPayload): Pro
     <h2 style="margin:0 0 10px;font-size:18px;">New Paid Order: ${escapeHtml(order.order_number)} (₹${order.total_inr})</h2>
     <p style="margin:0 0 6px;"><strong>Customer:</strong> ${escapeHtml(order.customer_name)} (${escapeHtml(order.customer_phone)} / ${escapeHtml(order.customer_email)})</p>
     <p style="margin:0 0 10px;"><strong>Address:</strong> ${escapeHtml(addressLine || '-')}</p>
-    <p style="margin:0 0 10px;padding:12px;background:#FAF6F0;border-radius:8px;white-space:pre-line;">${escapeHtml(itemsText)}</p>
+    <p style="margin:0 0 12px;padding:12px;background:#FAF6F0;border-radius:8px;white-space:pre-line;">${escapeHtml(itemsText)}</p>
+    <p style="margin:0 0 12px;">
+      <a href="${whatsappUrl}" style="display:inline-block;background:#1E8E5A;color:#ffffff;padding:10px 16px;border-radius:999px;text-decoration:none;font-weight:bold;margin-right:8px;margin-bottom:6px;">Send WhatsApp from Owner Phone</a>
+      <a href="${smsUrl}" style="display:inline-block;background:#3B1F16;color:#FAF6F0;padding:10px 16px;border-radius:999px;text-decoration:none;font-weight:bold;margin-bottom:6px;">Send SMS from Owner Phone</a>
+    </p>
     <p style="margin:0;">Order Tracking: <a href="${trackUrl}">${trackUrl}</a></p>
   </div>
 </body>
 </html>`;
 
-  const ownerWhatsAppText =
-    `🛒 *New Paid Order — ${env.BRAND_NAME}*\n` +
-    `Order ID: *${order.order_number}*\n` +
-    `Amount: *₹${order.total_inr}* (Paid)\n` +
-    `Customer: ${order.customer_name}\n` +
-    `Phone: ${order.customer_phone}\n` +
+  const ownerWebhookText =
+    `New Paid Order — ${env.BRAND_NAME}\n` +
+    `Order ID: ${order.order_number}\n` +
+    `Amount: Rs. ${order.total_inr} (Paid)\n` +
+    `Customer: ${order.customer_name} (${order.customer_phone})\n` +
     `Address: ${addressLine || '-'}\n\n` +
     `Items:\n${itemsText}`;
 
-  const customerWhatsAppText =
-    `Vanakkam ${order.customer_name}! 🙏\n` +
-    `Your *${env.BRAND_NAME}* order *${order.order_number}* (₹${order.total_inr}) is *Confirmed*.\n` +
-    `📦 Delivery Status: Preparing for Dispatch (Dindigul)\n` +
-    `Track live status: ${trackUrl}`;
-
   const ownerEmail = env.NOTIFY_OWNER_EMAIL || env.SMTP_USER;
-  const [emailCustomer, emailOwner, whatsappOwner, whatsappCustomer, webhook] = await Promise.all([
+  const [emailCustomer, emailOwner, webhook] = await Promise.all([
     sendEmail(
       order.customer_email,
       `Order Confirmed (${order.order_number}) — ${env.BRAND_NAME}`,
@@ -411,17 +396,14 @@ export async function notifyOrderConfirmed(order: NotificationOrderPayload): Pro
           ownerText,
         )
       : Promise.resolve(false),
-    sendWhatsAppCloudMessage(env.WHATSAPP_BUSINESS_NUMBER, ownerWhatsAppText),
-    sendWhatsAppCloudMessage(order.customer_phone, customerWhatsAppText),
-    sendWhatsAppWebhook('order.confirmed', order, ownerWhatsAppText),
+    sendWhatsAppWebhook('order.confirmed', order, ownerWebhookText),
   ]);
 
   return {
     email_customer: emailCustomer,
     email_owner: emailOwner,
-    whatsapp_owner: whatsappOwner,
-    whatsapp_customer: whatsappCustomer,
     webhook,
+    sent_at: new Date().toISOString(),
   };
 }
 
@@ -466,7 +448,6 @@ export async function notifyOrderStatusUpdated(order: NotificationOrderPayload):
       customerHtml,
       statusText,
     ),
-    sendWhatsAppCloudMessage(order.customer_phone, customerWhatsAppText),
     sendWhatsAppWebhook(`order.${order.order_status}`, order, customerWhatsAppText),
   ]);
 }

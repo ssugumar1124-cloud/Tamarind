@@ -64,9 +64,16 @@ function getOrderStatusBadgeClass(status: string): string {
   }
 }
 
+function buildSmsUrl(phone: string, message: string) {
+  const digits = phone.replace(/\D/g, '');
+  const normalized = digits.length === 10 ? `91${digits}` : digits;
+  return `sms:+${normalized}?body=${encodeURIComponent(message)}`;
+}
+
 function buildWhatsAppUrl(phone: string, message: string) {
   const digits = phone.replace(/\D/g, '');
-  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+  const normalized = digits.length === 10 ? `91${digits}` : digits;
+  return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
 }
 
 export function App() {
@@ -225,6 +232,47 @@ export function App() {
         ...prev,
         [orderNumber]: { status: 'error', message: msg },
       }));
+      showToast(msg);
+    }
+  };
+
+  const handleResendEmail = async (orderNumber: string) => {
+    setOrderSaveState((prev) => ({ ...prev, [orderNumber]: { status: 'saving' } }));
+    try {
+      const res = await adminApi.resendOrderEmail(adminKey, orderNumber);
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              orders: prev.orders.map((o) =>
+                o.order_number === orderNumber
+                  ? {
+                      ...o,
+                      shipping_address: {
+                        ...o.shipping_address,
+                        _notifications: res.notifications,
+                      },
+                    }
+                  : o,
+              ),
+            }
+          : prev,
+      );
+      setOrderSaveState((prev) => ({
+        ...prev,
+        [orderNumber]: {
+          status: res.notifications.email_customer ? 'saved' : 'error',
+          message: res.notifications.email_customer ? 'Mail Sent ✓' : 'Mail Failed',
+        },
+      }));
+      showToast(
+        res.notifications.email_customer
+          ? `Confirmation email sent to ${res.customer_email}`
+          : `Failed to email ${res.customer_email}`,
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to resend email';
+      setOrderSaveState((prev) => ({ ...prev, [orderNumber]: { status: 'error', message: msg } }));
       showToast(msg);
     }
   };
@@ -700,7 +748,7 @@ export function App() {
                         <th className="py-3 pr-4">Total &amp; Pay</th>
                         <th className="py-3 pr-4">Channel</th>
                         <th className="py-3 pr-4">Order Status</th>
-                        <th className="py-3">WhatsApp</th>
+                        <th className="py-3">Owner Notify (Free)</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-sand">
@@ -851,33 +899,75 @@ export function App() {
                             </div>
                           </td>
                           <td className="py-3.5">
-                            <div className="flex flex-col items-start gap-1.5">
-                              <a
-                                href={buildWhatsAppUrl(
-                                  o.customer_phone,
-                                  `Hi ${o.customer_name}! Update on your ${BRAND_NAME} order ${o.order_number} (₹${o.total_inr}): Status is now "${o.order_status}".${
-                                    trackingDrafts[o.order_number]?.tracking_number
-                                      ? ` Courier: ${trackingDrafts[o.order_number]?.courier || 'Courier'} (${trackingDrafts[o.order_number]?.tracking_number}).`
-                                      : ''
-                                  } Track live status here: ${STOREFRONT_URL}/track-order?order=${encodeURIComponent(o.order_number)}`,
-                                )}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1 rounded-full bg-[#1E8E5A]/10 px-2.5 py-1.5 text-[11px] font-bold text-[#1E8E5A] hover:bg-[#1E8E5A]/20"
-                              >
-                                <MessageCircle className="h-3.5 w-3.5" />
-                                Notify
-                              </a>
-                              {o.payment_status === 'paid' && !o.shipping_address?._refund?.refund_id && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenRefundModal(o)}
-                                  className="inline-flex items-center gap-1 rounded-full border border-terracotta/35 bg-terracotta/10 px-2.5 py-1 text-[10px] font-bold text-terracotta hover:bg-terracotta/20 cursor-pointer whitespace-nowrap"
-                                >
-                                  Refund &amp; Cancel
-                                </button>
-                              )}
-                            </div>
+                            {(() => {
+                              const tracking = trackingDrafts[o.order_number];
+                              const trackUrl = `${STOREFRONT_URL}/track-order?order=${encodeURIComponent(o.order_number)}`;
+                              const trackingSnippet = tracking?.tracking_number
+                                ? ` Courier: ${tracking.courier || 'Courier'} (${tracking.tracking_number}).`
+                                : '';
+                              const msg = `Hi ${o.customer_name}! Update on your ${BRAND_NAME} order ${o.order_number} (₹${o.total_inr}): Status is now "${o.order_status.toUpperCase()}".${trackingSnippet} Track live: ${trackUrl}`;
+                              const smsMsg = `${BRAND_NAME}: Order ${o.order_number} (Rs.${o.total_inr}) is now ${o.order_status.toUpperCase()}.${trackingSnippet} Track: ${trackUrl}`;
+                              const notif = o.shipping_address?._notifications;
+
+                              return (
+                                <div className="flex flex-col items-start gap-1.5 min-w-[130px]">
+                                  <div className="flex flex-wrap gap-1">
+                                    <a
+                                      href={buildWhatsAppUrl(o.customer_phone, msg)}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex items-center gap-1 rounded-full bg-[#1E8E5A]/15 px-2.5 py-1 text-[10px] font-bold text-[#1E8E5A] hover:bg-[#1E8E5A]/25"
+                                    >
+                                      <MessageCircle className="h-3 w-3" />
+                                      WhatsApp
+                                    </a>
+                                    <a
+                                      href={buildSmsUrl(o.customer_phone, smsMsg)}
+                                      className="inline-flex items-center gap-1 rounded-full bg-tamarind/10 px-2.5 py-1 text-[10px] font-bold text-tamarind hover:bg-tamarind/20"
+                                    >
+                                      SMS
+                                    </a>
+                                  </div>
+                                  <div className="flex flex-wrap gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => copyValue(`msg_${o.order_number}`, msg)}
+                                      className="inline-flex items-center gap-1 rounded-full border border-sand bg-cream px-2 py-0.5 text-[10px] font-semibold text-tamarind hover:border-turmeric cursor-pointer"
+                                    >
+                                      {copiedKey === `msg_${o.order_number}` ? 'Copied ✓' : 'Copy Msg'}
+                                    </button>
+                                    {o.payment_status === 'paid' && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleResendEmail(o.order_number)}
+                                        className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-800 hover:bg-sky-100 cursor-pointer"
+                                      >
+                                        Resend Mail
+                                      </button>
+                                    )}
+                                  </div>
+                                  {notif && (
+                                    <span
+                                      className={`text-[10px] font-semibold ${
+                                        notif.email_customer ? 'text-cardamom' : 'text-terracotta'
+                                      }`}
+                                    >
+                                      {notif.email_customer ? 'Mail ✓ Sent' : 'Mail ✗ Failed'}
+                                    </span>
+                                  )}
+                                  {o.payment_status === 'paid' &&
+                                    !o.shipping_address?._refund?.refund_id && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleOpenRefundModal(o)}
+                                        className="inline-flex items-center gap-1 rounded-full border border-terracotta/35 bg-terracotta/10 px-2.5 py-1 text-[10px] font-bold text-terracotta hover:bg-terracotta/20 cursor-pointer whitespace-nowrap"
+                                      >
+                                        Refund &amp; Cancel
+                                      </button>
+                                    )}
+                                </div>
+                              );
+                            })()}
                           </td>
                         </tr>
                       ))}

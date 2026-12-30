@@ -116,6 +116,8 @@ adminRouter.get('/overview', async (req, res, next) => {
         meta_capi_configured: Boolean(env.META_PIXEL_ID && env.META_CONVERSIONS_API_TOKEN),
         instagram_handle: env.INSTAGRAM_HANDLE,
         whatsapp_number: env.WHATSAPP_BUSINESS_NUMBER,
+        apps_script_configured: Boolean(env.GMAIL_SCRIPT_URL),
+        whatsapp_webhook_configured: Boolean(env.WHATSAPP_WEBHOOK_URL),
         feeds: {
           meta_catalog_csv: `${baseUrl}/api/feeds/meta-catalog.csv`,
           google_merchant_xml: `${baseUrl}/api/feeds/google-merchant.xml`,
@@ -638,6 +640,15 @@ adminRouter.post('/orders/:orderNumber/notify', async (req, res, next) => {
     };
 
     const notifications = await notifyOrderConfirmed(payload);
+    const currentAddr =
+      dbOrder.shipping_address && typeof dbOrder.shipping_address === 'object'
+        ? (dbOrder.shipping_address as Record<string, unknown>)
+        : {};
+    await supabaseAdmin
+      .from('orders')
+      .update({ shipping_address: { ...currentAddr, _notifications: notifications } })
+      .eq('order_number', orderNumber);
+
     res.status(notifications.email_customer || notifications.email_owner ? 200 : 502).json({
       order_number: dbOrder.order_number,
       customer_email: dbOrder.customer_email,

@@ -23,8 +23,6 @@ const envSchema = z.object({
   META_PIXEL_ID: z.string().optional().default(''),
   META_CONVERSIONS_API_TOKEN: z.string().optional().default(''),
   WHATSAPP_BUSINESS_NUMBER: z.string().optional().default('919876543210'),
-  WHATSAPP_CLOUD_TOKEN: z.string().optional().default(''),
-  WHATSAPP_PHONE_NUMBER_ID: z.string().optional().default(''),
   WHATSAPP_WEBHOOK_URL: z.string().optional().default(''),
   SMTP_HOST: z.string().optional().default('smtp.gmail.com'),
   SMTP_PORT: z.coerce.number().optional().default(465),

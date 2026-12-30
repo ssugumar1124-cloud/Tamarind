@@ -1,6 +1,6 @@
 import type { Category, Product, SocialLinkItem, UtmAttribution } from '../types';
 
-const PRODUCTION_API_BASE = 'https://tamarind-b25w.onrender.com/api';
+const PRODUCTION_API_BASE = 'https://tamarind-1.onrender.com/api';
 
 function resolveApiBase(): string {
   const raw = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim();

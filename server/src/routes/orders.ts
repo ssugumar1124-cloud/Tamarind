@@ -9,6 +9,7 @@ import {
   notifyOrderConfirmed,
   type NotificationOrderPayload,
 } from '../services/notificationService.js';
+import { syncOrderToShiprocket } from '../services/shiprocketService.js';
 
 export const ordersRouter = Router();
 
@@ -441,6 +442,11 @@ ordersRouter.post('/verify-payment', async (req, res, next) => {
         .eq('order_number', order_number);
     }
 
+    // Best-effort auto-push to Shiprocket (re-reads latest shipping_address, never overwrites _notifications)
+    if (supabaseAdmin && !isSandboxOrder) {
+      void syncOrderToShiprocket(order_number);
+    }
+
     res.json({
       verified: true,
       order_number,
@@ -536,6 +542,8 @@ ordersRouter.post('/razorpay-webhook', async (req, res, next) => {
                 .update({ shipping_address: { ...currentAddr, _notifications: notifications } })
                 .eq('order_number', updatedOrder.order_number);
             }
+            // Auto-push to Shiprocket (duplicate-safe inside syncOrderToShiprocket)
+            void syncOrderToShiprocket(updatedOrder.order_number);
           }
         }
       }

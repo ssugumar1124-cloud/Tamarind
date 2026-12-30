@@ -34,6 +34,10 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().optional().default(''),
   NOTIFY_FROM_EMAIL: z.string().optional().default(''),
   NOTIFY_OWNER_EMAIL: z.string().optional().default(''),
+  SHIPROCKET_EMAIL: z.string().optional().default(''),
+  SHIPROCKET_PASSWORD: z.string().optional().default(''),
+  SHIPROCKET_PICKUP_LOCATION: z.string().optional().default('Primary'),
+  SHIPROCKET_WEBHOOK_SECRET: z.string().optional().default(''),
   INSTAGRAM_HANDLE: z.string().optional().default('tamarind.organics'),
   ADMIN_ACCESS_KEY: z.string().optional().default('Sugumar'),
 });

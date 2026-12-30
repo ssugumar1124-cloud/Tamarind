@@ -11,6 +11,7 @@ import {
   sendTestEmail,
   type NotificationOrderPayload,
 } from '../services/notificationService.js';
+import { isShiprocketConfigured, syncOrderToShiprocket } from '../services/shiprocketService.js';
 
 export const adminRouter = Router();
 
@@ -36,7 +37,8 @@ adminRouter.use(requireAdminKey);
 
 adminRouter.get('/overview', async (req, res, next) => {
   try {
-    const baseUrl = `${req.protocol}://${req.get('host')}`;
+    const reqProto = req.header('x-forwarded-proto')?.split(',')[0]?.trim() || req.protocol;
+    const baseUrl = `${reqProto}://${req.get('host')}`;
     const { data: products, source: catalogSource } = await listProducts();
 
     let orders: Array<Record<string, unknown>> = [];
@@ -119,6 +121,10 @@ adminRouter.get('/overview', async (req, res, next) => {
         brevo_configured: Boolean(env.BREVO_API_KEY),
         apps_script_configured: Boolean(env.GMAIL_SCRIPT_URL),
         whatsapp_webhook_configured: Boolean(env.WHATSAPP_WEBHOOK_URL),
+        shiprocket_configured: isShiprocketConfigured(),
+        shiprocket_pickup_location: env.SHIPROCKET_PICKUP_LOCATION || 'Primary',
+        shiprocket_webhook_configured: Boolean(env.SHIPROCKET_WEBHOOK_SECRET.trim()),
+        shiprocket_webhook_url: `${baseUrl}/api/shiprocket/webhook`,
         feeds: {
           meta_catalog_csv: `${baseUrl}/api/feeds/meta-catalog.csv`,
           google_merchant_xml: `${baseUrl}/api/feeds/google-merchant.xml`,
@@ -211,6 +217,31 @@ adminRouter.patch('/orders/:orderNumber/status', async (req, res, next) => {
     }
 
     res.json({ updated: true, order: data });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminRouter.post('/orders/:orderNumber/shiprocket', async (req, res, next) => {
+  try {
+    const orderNumber = req.params.orderNumber.trim().toUpperCase();
+    const result = await syncOrderToShiprocket(orderNumber);
+    if (!result.ok) {
+      res.status(result.skipped ? 400 : 502).json({
+        synced: false,
+        skipped: Boolean(result.skipped),
+        error: result.error || result.reason || 'Could not sync order to Shiprocket',
+        shiprocket: result.shiprocket ?? null,
+      });
+      return;
+    }
+    res.json({
+      synced: true,
+      skipped: Boolean(result.skipped),
+      reason: result.reason,
+      order_number: orderNumber,
+      shiprocket: result.shiprocket ?? null,
+    });
   } catch (err) {
     next(err);
   }

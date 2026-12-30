@@ -75,6 +75,17 @@ export interface AdminOverview {
         webhook?: boolean;
         sent_at?: string;
       };
+      _shiprocket?: {
+        sr_order_id?: number | string;
+        shipment_id?: number | string;
+        awb_code?: string;
+        courier_name?: string;
+        status?: string;
+        edd?: string;
+        synced_at?: string;
+        updated_at?: string;
+        error?: string;
+      };
     };
     subtotal_inr: number;
     shipping_inr: number;
@@ -135,6 +146,10 @@ export interface AdminOverview {
     meta_capi_configured: boolean;
     instagram_handle: string;
     whatsapp_number: string;
+    shiprocket_configured?: boolean;
+    shiprocket_pickup_location?: string;
+    shiprocket_webhook_configured?: boolean;
+    shiprocket_webhook_url?: string;
     feeds: {
       meta_catalog_csv: string;
       google_merchant_xml: string;
@@ -239,6 +254,28 @@ export const adminApi = {
         sent_at: string;
       };
     }>(`/admin/orders/${encodeURIComponent(orderNumber)}/notify`, {
+      method: 'POST',
+      headers: { 'x-admin-key': adminKey },
+    }),
+
+  pushOrderToShiprocket: (adminKey: string, orderNumber: string) =>
+    request<{
+      synced: boolean;
+      skipped?: boolean;
+      reason?: string;
+      order_number: string;
+      shiprocket: {
+        sr_order_id?: number | string;
+        shipment_id?: number | string;
+        awb_code?: string;
+        courier_name?: string;
+        status?: string;
+        edd?: string;
+        synced_at?: string;
+        updated_at?: string;
+        error?: string;
+      } | null;
+    }>(`/admin/orders/${encodeURIComponent(orderNumber)}/shiprocket`, {
       method: 'POST',
       headers: { 'x-admin-key': adminKey },
     }),

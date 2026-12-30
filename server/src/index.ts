@@ -8,6 +8,7 @@ import { feedsRouter } from './routes/feeds.js';
 import { ordersRouter } from './routes/orders.js';
 import { pincodeRouter } from './routes/pincode.js';
 import { productsRouter } from './routes/products.js';
+import { shiprocketRouter } from './routes/shiprocket.js';
 import { socialRouter } from './routes/social.js';
 import { trackingRouter } from './routes/tracking.js';
 
@@ -67,6 +68,7 @@ app.use('/api/feeds', feedsRouter);
 app.use('/api/tracking', trackingRouter);
 app.use('/api/orders', ordersRouter);
 app.use('/api/pincode', pincodeRouter);
+app.use('/api/shiprocket', shiprocketRouter);
 app.use('/api/social', socialRouter);
 app.use('/api/admin', adminRouter);
 

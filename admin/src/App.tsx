@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   TrendingUp,
+  Truck,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { adminApi, type AdminOverview } from './api';
@@ -273,6 +274,47 @@ export function App() {
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to resend email';
       setOrderSaveState((prev) => ({ ...prev, [orderNumber]: { status: 'error', message: msg } }));
+      showToast(msg);
+    }
+  };
+
+  const handlePushShiprocket = async (orderNumber: string) => {
+    setOrderSaveState((prev) => ({ ...prev, [orderNumber]: { status: 'saving' } }));
+    try {
+      const res = await adminApi.pushOrderToShiprocket(adminKey, orderNumber);
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              orders: prev.orders.map((o) =>
+                o.order_number === orderNumber && res.shiprocket
+                  ? {
+                      ...o,
+                      shipping_address: {
+                        ...o.shipping_address,
+                        _shiprocket: res.shiprocket,
+                      },
+                    }
+                  : o,
+              ),
+            }
+          : prev,
+      );
+      setOrderSaveState((prev) => ({
+        ...prev,
+        [orderNumber]: { status: 'saved', message: 'Shiprocket ✓' },
+      }));
+      showToast(
+        res.shiprocket?.sr_order_id
+          ? `Order ${orderNumber} synced to Shiprocket (#${res.shiprocket.sr_order_id})`
+          : `Order ${orderNumber} synced to Shiprocket`,
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Shiprocket sync failed';
+      setOrderSaveState((prev) => ({
+        ...prev,
+        [orderNumber]: { status: 'error', message: 'SR Failed' },
+      }));
       showToast(msg);
     }
   };
@@ -955,6 +997,33 @@ export function App() {
                                       {notif.email_customer ? 'Mail ✓ Sent' : 'Mail ✗ Failed'}
                                     </span>
                                   )}
+                                  {(() => {
+                                    const sr = o.shipping_address?._shiprocket;
+                                    if (sr?.sr_order_id) {
+                                      return (
+                                        <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-800 whitespace-nowrap">
+                                          <Truck className="h-3 w-3" />
+                                          SR #{sr.sr_order_id}
+                                          {sr.status ? ` • ${sr.status}` : ''}
+                                        </span>
+                                      );
+                                    }
+                                    if (o.payment_status === 'paid' && o.order_status !== 'cancelled') {
+                                      return (
+                                        <button
+                                          type="button"
+                                          disabled={orderSaveState[o.order_number]?.status === 'saving'}
+                                          onClick={() => handlePushShiprocket(o.order_number)}
+                                          title={sr?.error ? `Last error: ${sr.error}` : 'Push order to Shiprocket'}
+                                          className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-indigo-800 hover:bg-indigo-100 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                                        >
+                                          <Truck className="h-3 w-3" />
+                                          {sr?.error ? 'Retry Shiprocket' : 'Push to Shiprocket'}
+                                        </button>
+                                      );
+                                    }
+                                    return null;
+                                  })()}
                                   {o.payment_status === 'paid' &&
                                     !o.shipping_address?._refund?.refund_id && (
                                       <button
@@ -1294,7 +1363,7 @@ export function App() {
 
             {tab === 'integrations' && (
               <div className="space-y-6">
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   <div className="rounded-2xl border border-sand bg-white p-5 space-y-1.5">
                     <Database className="h-5 w-5 text-cardamom" />
                     <p className="font-display text-lg font-bold text-tamarind">Supabase PostgreSQL</p>
@@ -1318,7 +1387,55 @@ export function App() {
                       {data.integrations.meta_pixel_configured ? 'Active' : 'Ready'}
                     </p>
                   </div>
+                  <div className="rounded-2xl border border-sand bg-white p-5 space-y-1.5">
+                    <Truck className="h-5 w-5 text-indigo-700" />
+                    <p className="font-display text-lg font-bold text-tamarind">Shiprocket Courier</p>
+                    <p
+                      className={`text-xs font-semibold ${
+                        data.integrations.shiprocket_configured ? 'text-cardamom' : 'text-terracotta'
+                      }`}
+                    >
+                      {data.integrations.shiprocket_configured
+                        ? `Connected • Pickup: ${data.integrations.shiprocket_pickup_location || 'Primary'}`
+                        : 'Pending Render Env Keys'}
+                    </p>
+                    <p className="text-[11px] text-tamarind/60">
+                      Webhook:{' '}
+                      {data.integrations.shiprocket_webhook_configured ? 'Protected ✓' : 'Add secret'}
+                    </p>
+                  </div>
                 </div>
+
+                {data.integrations.shiprocket_webhook_url && (
+                  <div className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-5 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-display text-base font-bold text-tamarind">
+                        Shiprocket Tracking Webhook URL
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          copyValue('sr_webhook', data.integrations.shiprocket_webhook_url || '')
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-full bg-tamarind px-3.5 py-1.5 text-xs font-semibold text-cream hover:bg-terracotta cursor-pointer"
+                      >
+                        {copiedKey === 'sr_webhook' ? (
+                          <Check className="h-3.5 w-3.5" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                        {copiedKey === 'sr_webhook' ? 'Copied' : 'Copy Webhook URL'}
+                      </button>
+                    </div>
+                    <code className="block break-all rounded-lg bg-white p-2.5 text-xs border border-indigo-100">
+                      {data.integrations.shiprocket_webhook_url}
+                    </code>
+                    <p className="text-[11px] text-tamarind/70">
+                      Shiprocket Panel → Settings → API → Webhooks → paste URL above and set header token
+                      value matching <code>SHIPROCKET_WEBHOOK_SECRET</code> on Render.
+                    </p>
+                  </div>
+                )}
 
                 <div className="rounded-2xl border border-sand bg-white p-6 space-y-4">
                   <h2 className="font-display text-lg font-bold text-tamarind">

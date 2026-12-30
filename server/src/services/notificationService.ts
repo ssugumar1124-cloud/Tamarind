@@ -123,14 +123,16 @@ async function deliverEmail(
   const attempts: Array<{ provider: string; error: string }> = [];
 
   // 1. Brevo REST API over HTTPS (port 443 — 300/day free, strong transactional Inbox IP, works on Render Free)
-  if (env.BREVO_API_KEY && senderEmail) {
+  const brevoKey = env.BREVO_API_KEY.trim().replace(/^['"]|['"]$/g, '');
+  if (brevoKey && senderEmail) {
     lastProvider = 'brevo';
+    const keyPrefix = brevoKey.includes('-') ? `${brevoKey.split('-')[0]}-` : brevoKey.slice(0, 6);
     try {
       const res = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
         signal: AbortSignal.timeout(15000),
         headers: {
-          'api-key': env.BREVO_API_KEY,
+          'api-key': brevoKey,
           Accept: 'application/json',
           'Content-Type': 'application/json',
         },
@@ -147,7 +149,7 @@ async function deliverEmail(
         return { sent: true, provider: 'brevo' };
       }
       const errText = await res.text();
-      lastError = `Brevo ${res.status}: ${errText.slice(0, 250)}`;
+      lastError = `Brevo ${res.status} [prefix=${keyPrefix} len=${brevoKey.length}]: ${errText.slice(0, 250)}`;
       attempts.push({ provider: 'brevo', error: lastError });
       console.warn('[Notify:Brevo] Failed:', lastError);
     } catch (err) {
@@ -167,7 +169,7 @@ async function deliverEmail(
         signal: AbortSignal.timeout(15000),
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
-          secret: env.GMAIL_SCRIPT_SECRET || undefined,
+          secret: env.GMAIL_SCRIPT_SECRET.trim() || undefined,
           to,
           subject,
           text: textBody,

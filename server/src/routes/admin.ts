@@ -116,6 +116,7 @@ adminRouter.get('/overview', async (req, res, next) => {
         meta_capi_configured: Boolean(env.META_PIXEL_ID && env.META_CONVERSIONS_API_TOKEN),
         instagram_handle: env.INSTAGRAM_HANDLE,
         whatsapp_number: env.WHATSAPP_BUSINESS_NUMBER,
+        brevo_configured: Boolean(env.BREVO_API_KEY),
         apps_script_configured: Boolean(env.GMAIL_SCRIPT_URL),
         whatsapp_webhook_configured: Boolean(env.WHATSAPP_WEBHOOK_URL),
         feeds: {

@@ -28,6 +28,7 @@ const envSchema = z.object({
   SMTP_PORT: z.coerce.number().optional().default(465),
   SMTP_USER: z.string().optional().default(''),
   SMTP_PASS: z.string().optional().default(''),
+  BREVO_API_KEY: z.string().optional().default(''),
   GMAIL_SCRIPT_URL: z.string().optional().default(''),
   GMAIL_SCRIPT_SECRET: z.string().optional().default(''),
   RESEND_API_KEY: z.string().optional().default(''),

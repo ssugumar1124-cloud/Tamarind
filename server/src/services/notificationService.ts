@@ -93,8 +93,14 @@ function getSmtpTransporter(): Transporter | null {
 
 interface EmailDeliveryResult {
   sent: boolean;
-  provider: 'apps_script' | 'smtp' | 'resend' | 'none';
+  provider: 'brevo' | 'apps_script' | 'smtp' | 'resend' | 'none';
   error?: string;
+}
+
+function extractEmailAddress(raw: string): string {
+  const trimmed = raw.trim();
+  const angleMatch = trimmed.match(/<([^>]+)>/);
+  return (angleMatch ? angleMatch[1] : trimmed).trim();
 }
 
 async function deliverEmail(
@@ -108,10 +114,46 @@ async function deliverEmail(
   }
 
   const replyTo = env.NOTIFY_OWNER_EMAIL || env.SMTP_USER || undefined;
+  const senderEmail = extractEmailAddress(
+    env.NOTIFY_FROM_EMAIL || env.NOTIFY_OWNER_EMAIL || env.SMTP_USER || '',
+  );
   let lastProvider: EmailDeliveryResult['provider'] = 'none';
   let lastError: string | undefined;
 
-  // 1. Google Apps Script Web App over HTTPS (port 443 — never blocked on Render Free tier)
+  // 1. Brevo REST API over HTTPS (port 443 — 300/day free, strong transactional Inbox IP, works on Render Free)
+  if (env.BREVO_API_KEY && senderEmail) {
+    lastProvider = 'brevo';
+    try {
+      const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        signal: AbortSignal.timeout(15000),
+        headers: {
+          'api-key': env.BREVO_API_KEY,
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          sender: { name: env.BRAND_NAME, email: senderEmail },
+          ...(replyTo ? { replyTo: { name: env.BRAND_NAME, email: replyTo } } : {}),
+          to: [{ email: to }],
+          subject,
+          htmlContent: html,
+          textContent: textBody,
+        }),
+      });
+      if (res.ok) {
+        return { sent: true, provider: 'brevo' };
+      }
+      const errText = await res.text();
+      lastError = `Brevo ${res.status}: ${errText.slice(0, 250)}`;
+      console.warn('[Notify:Brevo] Failed:', lastError);
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err);
+      console.warn('[Notify:Brevo] Request error:', lastError);
+    }
+  }
+
+  // 2. Google Apps Script Web App over HTTPS (port 443 — never blocked on Render Free tier)
   if (env.GMAIL_SCRIPT_URL) {
     lastProvider = 'apps_script';
     try {
@@ -213,7 +255,9 @@ async function deliverEmail(
   return {
     sent: false,
     provider: lastProvider,
-    error: lastError || 'No GMAIL_SCRIPT_URL, SMTP_USER/SMTP_PASS, or RESEND_API_KEY configured',
+    error:
+      lastError ||
+      'No BREVO_API_KEY, GMAIL_SCRIPT_URL, SMTP_USER/SMTP_PASS, or RESEND_API_KEY configured',
   };
 }
 
@@ -610,7 +654,7 @@ export async function notifyOrderRefunded(
 export async function sendTestEmail(): Promise<{
   sent: boolean;
   to: string;
-  provider: 'apps_script' | 'smtp' | 'resend' | 'none';
+  provider: 'brevo' | 'apps_script' | 'smtp' | 'resend' | 'none';
   error?: string;
 }> {
   const to = env.NOTIFY_OWNER_EMAIL || env.SMTP_USER;

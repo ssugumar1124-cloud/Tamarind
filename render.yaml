@@ -52,6 +52,8 @@ services:
         sync: false
       - key: NOTIFY_FROM_EMAIL
         sync: false
+      - key: BREVO_API_KEY
+        sync: false
       - key: GMAIL_SCRIPT_URL
         sync: false
       - key: GMAIL_SCRIPT_SECRET

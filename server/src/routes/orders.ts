@@ -270,8 +270,7 @@ ordersRouter.post('/checkout', async (req, res, next) => {
       created_at: new Date().toISOString(),
     };
 
-    inMemoryOrders.set(orderNumber, orderRecord);
-
+    let persistedInSupabase = false;
     if (supabaseAdmin) {
       const { data: insertedOrder, error: orderErr } = await supabaseAdmin
         .from('orders')
@@ -301,6 +300,7 @@ ordersRouter.post('/checkout', async (req, res, next) => {
       }
 
       if (!orderErr && insertedOrder) {
+        persistedInSupabase = true;
         await supabaseAdmin.from('order_items').insert(
           lineItems.map((li) => ({
             order_id: insertedOrder.id,
@@ -314,6 +314,10 @@ ordersRouter.post('/checkout', async (req, res, next) => {
           })),
         );
       }
+    }
+
+    if (!persistedInSupabase) {
+      inMemoryOrders.set(orderNumber, orderRecord);
     }
 
     res.status(201).json({
@@ -610,6 +614,11 @@ ordersRouter.get('/track/:orderNumber', async (req, res, next) => {
         });
         return;
       }
+
+      if (!error && !data) {
+        res.status(404).json({ error: `Order "${orderNumber}" not found. Please check your Order ID.` });
+        return;
+      }
     }
 
     const memOrder = inMemoryOrders.get(orderNumber);
@@ -757,6 +766,10 @@ ordersRouter.get('/:orderNumber', async (req, res, next) => {
         .maybeSingle();
       if (!error && data) {
         res.json({ order: data, source: 'supabase' });
+        return;
+      }
+      if (!error && !data) {
+        res.status(404).json({ error: 'Order not found' });
         return;
       }
     }

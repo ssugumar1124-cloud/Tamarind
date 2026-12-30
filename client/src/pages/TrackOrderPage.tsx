@@ -7,6 +7,7 @@ import {
   PackageCheck,
   Search,
   Truck,
+  X,
   XCircle,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
@@ -114,6 +115,31 @@ export function TrackOrderPage() {
     }
   });
 
+  const removeRecentOrder = useCallback((orderId: string) => {
+    setRecentOrders((prev) => {
+      const updated = prev.filter((id) => id !== orderId);
+      try {
+        if (updated.length > 0) {
+          localStorage.setItem(RECENT_ORDERS_KEY, JSON.stringify(updated));
+        } else {
+          localStorage.removeItem(RECENT_ORDERS_KEY);
+        }
+      } catch {
+        // ignore storage errors
+      }
+      return updated;
+    });
+  }, []);
+
+  const clearRecentOrders = useCallback(() => {
+    setRecentOrders([]);
+    try {
+      localStorage.removeItem(RECENT_ORDERS_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
   const performLookup = useCallback(
     async (orderId: string) => {
       const clean = orderId.trim().toUpperCase();
@@ -131,12 +157,16 @@ export function TrackOrderPage() {
         });
       } catch (err) {
         setOrder(null);
-        setError(err instanceof Error ? err.message : 'Order not found');
+        const message = err instanceof Error ? err.message : 'Order not found';
+        setError(message);
+        if (/not found/i.test(message)) {
+          removeRecentOrder(clean);
+        }
       } finally {
         setLoading(false);
       }
     },
-    [setSearchParams],
+    [removeRecentOrder, setSearchParams],
   );
 
   useEffect(() => {
@@ -232,18 +262,38 @@ export function TrackOrderPage() {
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="font-semibold text-tamarind/65">Your recent orders:</span>
             {recentOrders.map((id) => (
-              <button
+              <span
                 key={id}
-                type="button"
-                onClick={() => {
-                  setOrderInput(id);
-                  performLookup(id);
-                }}
-                className="rounded-full border border-sand bg-white px-3 py-1 font-bold text-tamarind hover:border-turmeric cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-full border border-sand bg-white pl-3 pr-1.5 py-1 font-bold text-tamarind hover:border-turmeric"
               >
-                {id}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOrderInput(id);
+                    performLookup(id);
+                  }}
+                  className="cursor-pointer"
+                >
+                  {id}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => removeRecentOrder(id)}
+                  aria-label={`Remove ${id} from recent orders`}
+                  title="Remove from list"
+                  className="rounded-full p-0.5 text-tamarind/45 hover:bg-sand/60 hover:text-terracotta cursor-pointer"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
             ))}
+            <button
+              type="button"
+              onClick={clearRecentOrders}
+              className="ml-1 font-semibold text-terracotta/80 underline-offset-2 hover:underline cursor-pointer"
+            >
+              Clear all
+            </button>
           </div>
         )}
 

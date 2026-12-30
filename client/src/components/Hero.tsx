@@ -21,7 +21,7 @@ export function Hero({ variants = [] }: { variants?: ProductVariant[] }) {
             <div className="relative w-full max-w-[290px] sm:max-w-[340px] shrink-0 animate-float-slow">
               <div className="relative overflow-hidden rounded-3xl border border-sand bg-white p-2.5 shadow-xl">
                 <img
-                  src="/images/tamarind/tamarind-combo-packs.jpg"
+                  src="/images/tamarind/tamarind-combo-packs.jpg?v=logo2"
                   alt="Sindhuja Fin Seedless Tamarind 250g, 500g and 1kg Pouches"
                   fetchPriority="high"
                   decoding="async"

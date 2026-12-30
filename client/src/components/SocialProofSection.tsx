@@ -16,13 +16,13 @@ export function SocialProofSection({ product }: { product: Product }) {
     {
       label: '500g Most Popular',
       caption: 'Our Bestselling Daily Kitchen Pouch',
-      image: '/images/tamarind/tamarind-500g-pouch.jpg',
+      image: '/images/tamarind/tamarind-500g-pouch.jpg?v=logo2',
       variant: product.variants?.[1],
     },
     {
       label: '1kg Family Value',
       caption: 'Stock Up for Puliyodarai & Chutneys',
-      image: '/images/tamarind/tamarind-1kg-pouch.jpg',
+      image: '/images/tamarind/tamarind-1kg-pouch.jpg?v=logo2',
       variant: product.variants?.[2],
     },
     {
@@ -73,7 +73,7 @@ export function SocialProofSection({ product }: { product: Product }) {
             <div className="overflow-hidden rounded-2xl border border-sand bg-tamarind shadow-xl">
               <video
                 src="/videos/sindhuja-tamarind-reel.mp4"
-                poster="/images/tamarind/tamarind-combo-packs.jpg"
+                poster="/images/tamarind/tamarind-combo-packs.jpg?v=logo2"
                 muted
                 loop
                 playsInline

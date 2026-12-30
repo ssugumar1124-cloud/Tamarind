@@ -157,6 +157,19 @@ export const api = {
           tracking_number?: string;
           tracking_url?: string;
         } | null;
+        refund?: {
+          refund_id?: string;
+          amount_inr?: number;
+          is_partial?: boolean;
+          reason?: string;
+          mode?: string;
+          refunded_at?: string;
+        } | null;
+        cancel_request?: {
+          reason?: string;
+          requested_at?: string;
+          status?: string;
+        } | null;
         items: Array<{
           product_name: string;
           variant_label: string;
@@ -168,4 +181,14 @@ export const api = {
       };
       source: string;
     }>(`/orders/track/${encodeURIComponent(orderNumber)}`),
+
+  requestCancelOrder: (payload: { order_number: string; phone: string; reason?: string }) =>
+    request<{
+      requested: boolean;
+      order_number: string;
+      cancel_request: { reason: string; requested_at: string; status: string };
+    }>('/orders/request-cancel', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };

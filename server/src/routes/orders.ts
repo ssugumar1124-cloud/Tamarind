@@ -4,7 +4,11 @@ import { z } from 'zod';
 import { env } from '../config/env.js';
 import { supabaseAdmin } from '../config/supabase.js';
 import { listProducts } from '../services/catalogService.js';
-import { notifyOrderConfirmed, type NotificationOrderPayload } from '../services/notificationService.js';
+import {
+  notifyCancelRequested,
+  notifyOrderConfirmed,
+  type NotificationOrderPayload,
+} from '../services/notificationService.js';
 
 export const ordersRouter = Router();
 
@@ -547,6 +551,19 @@ ordersRouter.get('/track/:orderNumber', async (req, res, next) => {
           tracking_number?: string;
           tracking_url?: string;
         } | null;
+        const refund = (addr._refund ?? null) as {
+          refund_id?: string;
+          amount_inr?: number;
+          is_partial?: boolean;
+          reason?: string;
+          mode?: string;
+          refunded_at?: string;
+        } | null;
+        const cancelRequest = (addr._cancel_request ?? null) as {
+          reason?: string;
+          requested_at?: string;
+          status?: string;
+        } | null;
 
         res.json({
           order: {
@@ -561,6 +578,8 @@ ordersRouter.get('/track/:orderNumber', async (req, res, next) => {
             state: String(addr.state || ''),
             area: String(addr.line2 || ''),
             tracking,
+            refund,
+            cancel_request: cancelRequest,
             items: data.order_items ?? [],
             created_at: data.created_at,
             updated_at: data.updated_at,
@@ -590,6 +609,8 @@ ordersRouter.get('/track/:orderNumber', async (req, res, next) => {
         state: memOrder.shipping_address?.state || '',
         area: memOrder.shipping_address?.line2 || '',
         tracking: null,
+        refund: null,
+        cancel_request: null,
         items: memOrder.items.map((i) => ({
           product_name: i.product_name,
           variant_label: i.variant_label,
@@ -601,6 +622,103 @@ ordersRouter.get('/track/:orderNumber', async (req, res, next) => {
       },
       source: 'memory',
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const cancelRequestSchema = z.object({
+  order_number: z.string().trim().min(3),
+  phone: z.string().trim().min(8, 'Enter the phone number used during checkout'),
+  reason: z.string().trim().max(300).optional().default(''),
+});
+
+ordersRouter.post('/request-cancel', async (req, res, next) => {
+  try {
+    const parsed = cancelRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues.map((i) => i.message).join(' • ') });
+      return;
+    }
+
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Database not configured' });
+      return;
+    }
+
+    const orderNumber = parsed.data.order_number.toUpperCase();
+    const { data: dbOrder, error } = await supabaseAdmin
+      .from('orders')
+      .select(
+        'order_number, customer_name, customer_email, customer_phone, total_inr, order_status, payment_status, shipping_address',
+      )
+      .eq('order_number', orderNumber)
+      .maybeSingle();
+
+    if (error || !dbOrder) {
+      res.status(404).json({ error: `Order ${orderNumber} not found` });
+      return;
+    }
+
+    // Verify phone number matches order owner (last 10 digits)
+    const providedDigits = parsed.data.phone.replace(/\D/g, '').slice(-10);
+    const storedDigits = String(dbOrder.customer_phone || '').replace(/\D/g, '').slice(-10);
+    if (providedDigits.length < 8 || providedDigits !== storedDigits) {
+      res.status(403).json({ error: 'Phone number does not match this order.' });
+      return;
+    }
+
+    if (['packed', 'shipped', 'delivered', 'cancelled'].includes(dbOrder.order_status)) {
+      res.status(400).json({
+        error:
+          dbOrder.order_status === 'cancelled'
+            ? 'This order is already cancelled.'
+            : `Order is already "${dbOrder.order_status}" and cannot be cancelled online. Please contact us on WhatsApp.`,
+      });
+      return;
+    }
+
+    const currentAddress =
+      dbOrder.shipping_address && typeof dbOrder.shipping_address === 'object'
+        ? (dbOrder.shipping_address as Record<string, unknown>)
+        : {};
+
+    const cancelRequest = {
+      reason: parsed.data.reason || 'Customer requested cancellation',
+      requested_at: new Date().toISOString(),
+      status: 'pending',
+    };
+
+    const { error: updateErr } = await supabaseAdmin
+      .from('orders')
+      .update({
+        shipping_address: {
+          ...currentAddress,
+          _cancel_request: cancelRequest,
+        },
+      })
+      .eq('order_number', orderNumber);
+
+    if (updateErr) {
+      res.status(500).json({ error: updateErr.message });
+      return;
+    }
+
+    void notifyCancelRequested(
+      {
+        order_number: dbOrder.order_number,
+        customer_name: dbOrder.customer_name,
+        customer_email: dbOrder.customer_email,
+        customer_phone: dbOrder.customer_phone,
+        total_inr: Number(dbOrder.total_inr),
+        order_status: dbOrder.order_status,
+        payment_status: dbOrder.payment_status,
+        shipping_address: dbOrder.shipping_address as NotificationOrderPayload['shipping_address'],
+      },
+      cancelRequest.reason,
+    );
+
+    res.json({ requested: true, order_number: orderNumber, cancel_request: cancelRequest });
   } catch (err) {
     next(err);
   }

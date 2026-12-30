@@ -56,12 +56,26 @@ export interface AdminOverview {
         tracking_number?: string;
         tracking_url?: string;
       };
+      _refund?: {
+        refund_id?: string;
+        amount_inr?: number;
+        is_partial?: boolean;
+        reason?: string;
+        mode?: string;
+        refunded_at?: string;
+      };
+      _cancel_request?: {
+        reason?: string;
+        requested_at?: string;
+        status?: string;
+      };
     };
     subtotal_inr: number;
     shipping_inr: number;
     total_inr: number;
     payment_provider: string;
     payment_status: string;
+    payment_id?: string | null;
     order_status: string;
     utm_source: string | null;
     utm_medium: string | null;
@@ -182,5 +196,29 @@ export const adminApi = {
       method: 'PATCH',
       headers: { 'x-admin-key': adminKey },
       body: JSON.stringify({ is_active }),
+    }),
+
+  refundOrder: (
+    adminKey: string,
+    orderNumber: string,
+    payload: { amount_inr?: number; reason?: string },
+  ) =>
+    request<{
+      refunded: boolean;
+      order_number: string;
+      payment_status: string;
+      order_status: string;
+      refund: {
+        refund_id: string;
+        amount_inr: number;
+        is_partial: boolean;
+        reason: string;
+        mode: string;
+        refunded_at: string;
+      };
+    }>(`/admin/orders/${encodeURIComponent(orderNumber)}/refund`, {
+      method: 'POST',
+      headers: { 'x-admin-key': adminKey },
+      body: JSON.stringify(payload),
     }),
 };

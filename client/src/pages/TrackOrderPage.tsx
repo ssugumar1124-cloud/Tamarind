@@ -99,6 +99,12 @@ export function TrackOrderPage() {
   const [order, setOrder] = useState<TrackedOrder | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showCancelForm, setShowCancelForm] = useState(false);
+  const [cancelPhone, setCancelPhone] = useState('');
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancelSubmitting, setCancelSubmitting] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [cancelSuccess, setCancelSuccess] = useState<string | null>(null);
   const [recentOrders, setRecentOrders] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem(RECENT_ORDERS_KEY);
@@ -141,7 +147,34 @@ export function TrackOrderPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setShowCancelForm(false);
+    setCancelError(null);
+    setCancelSuccess(null);
     performLookup(orderInput);
+  };
+
+  const handleRequestCancel = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!order) return;
+    setCancelSubmitting(true);
+    setCancelError(null);
+    setCancelSuccess(null);
+    try {
+      const res = await api.requestCancelOrder({
+        order_number: order.order_number,
+        phone: cancelPhone.trim(),
+        reason: cancelReason.trim(),
+      });
+      setOrder((prev) => (prev ? { ...prev, cancel_request: res.cancel_request } : prev));
+      setShowCancelForm(false);
+      setCancelSuccess(
+        'Cancellation request submitted. Once approved, any prepaid refund is initiated back to your original Razorpay payment method within 5–7 business days.',
+      );
+    } catch (err) {
+      setCancelError(err instanceof Error ? err.message : 'Could not submit cancellation request');
+    } finally {
+      setCancelSubmitting(false);
+    }
   };
 
   const currentStepIndex = order
@@ -273,13 +306,49 @@ export function TrackOrderPage() {
               </div>
             </div>
 
+            {/* Refund Confirmation Card */}
+            {order.refund?.refund_id && (
+              <div className="rounded-2xl border border-cardamom/35 bg-cardamom/10 p-4 text-xs space-y-1">
+                <p className="font-bold uppercase tracking-wider text-cardamom">
+                  {order.refund.is_partial ? 'Partial Refund Initiated' : 'Refund Initiated'} • ₹
+                  {order.refund.amount_inr}
+                </p>
+                <p className="text-tamarind/85">
+                  Refund ID: <strong className="font-mono">{order.refund.refund_id}</strong>
+                  {order.refund.reason ? ` • ${order.refund.reason}` : ''}
+                </p>
+                <p className="text-tamarind/70">
+                  Amount will be credited back to your original UPI / Card / Bank Account within{' '}
+                  <strong>5–7 business days</strong>.
+                </p>
+              </div>
+            )}
+
+            {/* Cancel Request Banner */}
+            {order.cancel_request?.status === 'pending' && order.order_status !== 'cancelled' && (
+              <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900">
+                <p className="font-bold uppercase tracking-wider">Cancellation Request Pending</p>
+                <p className="mt-0.5">
+                  Reason: <strong>{order.cancel_request.reason}</strong>. Our team is reviewing your
+                  request and will confirm via email shortly.
+                </p>
+              </div>
+            )}
+
+            {cancelSuccess && (
+              <div className="rounded-2xl border border-cardamom/35 bg-cardamom/10 p-3.5 text-xs font-semibold text-cardamom">
+                {cancelSuccess}
+              </div>
+            )}
+
             {/* Progress Stepper: Vertical on Mobile, Horizontal on Desktop */}
             {order.order_status === 'cancelled' ? (
               <div className="flex items-center gap-3 rounded-2xl border border-terracotta/30 bg-terracotta/10 p-4 text-sm text-terracotta">
                 <XCircle className="h-5 w-5 shrink-0" />
                 <span>
-                  This order was cancelled. Please contact us on WhatsApp if you need refund
-                  assistance.
+                  {order.refund?.refund_id
+                    ? `This order was cancelled and ₹${order.refund.amount_inr} refund (${order.refund.refund_id}) has been initiated (5–7 business days).`
+                    : 'This order was cancelled. Please contact us on WhatsApp if you need refund assistance.'}
                 </span>
               </div>
             ) : (
@@ -425,7 +494,7 @@ export function TrackOrderPage() {
                     ({deliveryEstimate.dateRangeText})
                   </p>
                 )}
-                <div className="pt-2">
+                <div className="pt-2 flex flex-wrap gap-2">
                   <a
                     href={buildWhatsAppLink(
                       `Hi ${BRAND_CONFIG.name}! Checking status for my order ${order.order_number}.`,
@@ -437,7 +506,75 @@ export function TrackOrderPage() {
                     <MessageCircle className="h-3.5 w-3.5" />
                     Ask About This Order on WhatsApp
                   </a>
+                  {['created', 'confirmed'].includes(order.order_status) &&
+                    order.cancel_request?.status !== 'pending' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowCancelForm((prev) => !prev);
+                          setCancelError(null);
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-terracotta/35 px-4 py-2 text-xs font-semibold text-terracotta hover:bg-terracotta/5 cursor-pointer"
+                      >
+                        Request Cancellation
+                      </button>
+                    )}
                 </div>
+
+                {showCancelForm && (
+                  <form
+                    onSubmit={handleRequestCancel}
+                    className="mt-3 rounded-2xl border border-terracotta/30 bg-terracotta/5 p-3.5 space-y-2.5 text-xs"
+                  >
+                    <p className="font-bold text-tamarind">
+                      Cancel before dispatch (verified by checkout phone number)
+                    </p>
+                    {cancelError && (
+                      <p className="rounded-lg bg-terracotta/10 px-2.5 py-1.5 font-semibold text-terracotta">
+                        {cancelError}
+                      </p>
+                    )}
+                    <div>
+                      <label className="mb-1 block font-semibold text-tamarind">
+                        Registered Phone Number
+                      </label>
+                      <input
+                        required
+                        minLength={8}
+                        value={cancelPhone}
+                        onChange={(e) => setCancelPhone(e.target.value)}
+                        className="w-full rounded-xl border border-sand bg-white px-3 py-2 text-xs text-tamarind"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-semibold text-tamarind">
+                        Reason (Optional)
+                      </label>
+                      <input
+                        maxLength={300}
+                        value={cancelReason}
+                        onChange={(e) => setCancelReason(e.target.value)}
+                        className="w-full rounded-xl border border-sand bg-white px-3 py-2 text-xs text-tamarind"
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="submit"
+                        disabled={cancelSubmitting}
+                        className="rounded-full bg-terracotta px-4 py-1.5 font-bold text-cream hover:bg-tamarind cursor-pointer disabled:opacity-60"
+                      >
+                        {cancelSubmitting ? 'Submitting...' : 'Submit Cancel Request'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowCancelForm(false)}
+                        className="rounded-full border border-sand bg-white px-3 py-1.5 font-semibold text-tamarind cursor-pointer"
+                      >
+                        Close
+                      </button>
+                    </div>
+                  </form>
+                )}
               </div>
             </div>
           </div>

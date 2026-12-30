@@ -471,6 +471,158 @@ export async function notifyOrderStatusUpdated(order: NotificationOrderPayload):
   ]);
 }
 
+export async function notifyCancelRequested(
+  order: NotificationOrderPayload,
+  reason: string,
+): Promise<{ email_owner: boolean; email_customer: boolean }> {
+  const trackUrl = buildTrackUrl(order.order_number);
+  const ownerEmail = env.NOTIFY_OWNER_EMAIL || env.SMTP_USER || '';
+  const cleanReason = reason.trim() || 'No reason provided';
+
+  const ownerText =
+    `Cancellation Requested: ${order.order_number} (Rs. ${order.total_inr})\n\n` +
+    `Customer: ${order.customer_name} (${order.customer_phone} / ${order.customer_email})\n` +
+    `Payment Status: ${order.payment_status.toUpperCase()}\n` +
+    `Reason: ${cleanReason}\n\n` +
+    `Please review this request in Admin Panel -> Orders and click "Refund & Cancel" if approved.\n` +
+    `Track page: ${trackUrl}`;
+
+  const ownerHtml = `<!doctype html>
+<html>
+<body style="margin:0;padding:16px;background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#2c1d18;line-height:1.5;">
+  <div style="max-width:560px;padding:20px;background:#FAF6F0;border:1px solid #E6D8C5;border-radius:12px;font-size:13px;">
+    <h2 style="margin:0 0 8px;color:#9B3D24;font-size:18px;">Cancellation Requested — ${escapeHtml(order.order_number)}</h2>
+    <p style="margin:0 0 6px;"><strong>Customer:</strong> ${escapeHtml(order.customer_name)} (${escapeHtml(order.customer_phone)} / ${escapeHtml(order.customer_email)})</p>
+    <p style="margin:0 0 6px;"><strong>Amount:</strong> ₹${order.total_inr} (${escapeHtml(order.payment_status.toUpperCase())})</p>
+    <p style="margin:0 0 12px;"><strong>Reason:</strong> ${escapeHtml(cleanReason)}</p>
+    <p style="margin:0;">Open your Admin Panel → <strong>Orders</strong> to review and click <strong>Refund &amp; Cancel</strong> if approved.</p>
+  </div>
+</body>
+</html>`;
+
+  const customerText =
+    `Vanakkam ${order.customer_name},\n\n` +
+    `We received your cancellation request for order ${order.order_number}.\n` +
+    `Reason: ${cleanReason}\n\n` +
+    `Our team will review it shortly. Once approved, any eligible prepaid refund is sent back to your original Razorpay payment method within 5-7 business days.\n\n` +
+    `Track status: ${trackUrl}\n\n` +
+    `${env.BRAND_NAME}, Dindigul, Tamil Nadu`;
+
+  const customerHtml = `<!doctype html>
+<html>
+<body style="margin:0;padding:16px;background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#2c1d18;line-height:1.5;">
+  <div style="max-width:560px;margin:0 auto;padding:24px;background:#FAF6F0;border:1px solid #E6D8C5;border-radius:12px;font-size:13px;">
+    <h2 style="margin:0 0 8px;color:#3B1F16;font-size:19px;">Cancellation Request Received — ${escapeHtml(order.order_number)}</h2>
+    <p style="margin:0 0 10px;">Vanakkam ${escapeHtml(order.customer_name)}, we received your cancellation request and will review it shortly.</p>
+    <p style="margin:0 0 10px;padding:12px;background:#ffffff;border:1px solid #E6D8C5;border-radius:8px;"><strong>Reason:</strong> ${escapeHtml(cleanReason)}</p>
+    <p style="margin:0 0 12px;">Once approved, your prepaid refund will be initiated back to your original Razorpay payment method (UPI / Card / Bank Account) within 5–7 business days.</p>
+    <p style="margin:0;">Track status: <a href="${trackUrl}" style="color:#3B1F16;font-weight:bold;">${trackUrl}</a></p>
+  </div>
+</body>
+</html>`;
+
+  const [emailOwner, emailCustomer] = await Promise.all([
+    ownerEmail
+      ? sendEmail(
+          ownerEmail,
+          `Cancel Request: ${order.order_number} (₹${order.total_inr}) — ${order.customer_name}`,
+          ownerHtml,
+          ownerText,
+        )
+      : Promise.resolve(false),
+    sendEmail(
+      order.customer_email,
+      `Cancellation Request Received (${order.order_number}) — ${env.BRAND_NAME}`,
+      customerHtml,
+      customerText,
+    ),
+  ]);
+
+  return { email_owner: emailOwner, email_customer: emailCustomer };
+}
+
+export async function notifyOrderRefunded(
+  order: NotificationOrderPayload,
+  refund: {
+    refund_id: string;
+    amount_inr: number;
+    is_partial: boolean;
+    reason: string;
+  },
+): Promise<{ email_customer: boolean; email_owner: boolean }> {
+  const trackUrl = buildTrackUrl(order.order_number);
+  const ownerEmail = env.NOTIFY_OWNER_EMAIL || env.SMTP_USER || '';
+  const refundTitle = refund.is_partial ? 'Partial Refund Initiated' : 'Order Cancelled & Refund Initiated';
+  const cleanReason = refund.reason.trim() || 'Cancellation approved';
+
+  const customerText =
+    `Vanakkam ${order.customer_name},\n\n` +
+    `${refundTitle} for your ${env.BRAND_NAME} order ${order.order_number}.\n\n` +
+    `Refund Amount: Rs. ${refund.amount_inr}\n` +
+    `Refund ID: ${refund.refund_id}\n` +
+    `Reason: ${cleanReason}\n\n` +
+    `The amount will be credited back to your original Razorpay payment method (UPI / Card / Bank Account) within 5-7 business days.\n\n` +
+    `Track details: ${trackUrl}\n\n` +
+    `${env.BRAND_NAME}, Dindigul, Tamil Nadu`;
+
+  const customerHtml = `<!doctype html>
+<html>
+<body style="margin:0;padding:16px;background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#2c1d18;line-height:1.5;">
+  <div style="max-width:560px;margin:0 auto;padding:24px;background:#FAF6F0;border:1px solid #E6D8C5;border-radius:12px;font-size:13px;">
+    <h2 style="margin:0 0 8px;color:#3B1F16;font-size:19px;">${escapeHtml(refundTitle)} — ${escapeHtml(order.order_number)}</h2>
+    <p style="margin:0 0 12px;">Vanakkam ${escapeHtml(order.customer_name)}, your refund has been initiated via Razorpay.</p>
+    <div style="background:#ffffff;padding:14px 16px;border:1px solid #E6D8C5;border-radius:8px;margin-bottom:14px;">
+      <p style="margin:0 0 6px;"><strong>Refund Amount:</strong> ₹${refund.amount_inr}</p>
+      <p style="margin:0 0 6px;"><strong>Refund ID:</strong> ${escapeHtml(refund.refund_id)}</p>
+      <p style="margin:0;"><strong>Reason:</strong> ${escapeHtml(cleanReason)}</p>
+    </div>
+    <p style="margin:0 0 12px;">The amount will reflect in your original <strong>UPI / Card / Bank Account</strong> within <strong>5–7 business days</strong>.</p>
+    <p style="margin:0;">Order status: <a href="${trackUrl}" style="color:#3B1F16;font-weight:bold;">${trackUrl}</a></p>
+    <p style="margin:12px 0 0;font-size:12px;color:#5C382C;">${escapeHtml(env.BRAND_NAME)} • Dindigul, Tamil Nadu • FSSAI Lic. No: 22426050000330</p>
+  </div>
+</body>
+</html>`;
+
+  const ownerText =
+    `${refundTitle}: ${order.order_number}\n` +
+    `Customer: ${order.customer_name} (${order.customer_phone})\n` +
+    `Refund Amount: Rs. ${refund.amount_inr}\n` +
+    `Refund ID: ${refund.refund_id}\n` +
+    `Reason: ${cleanReason}`;
+
+  const ownerHtml = `<!doctype html>
+<html>
+<body style="margin:0;padding:16px;background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#222;line-height:1.5;">
+  <div style="max-width:560px;padding:20px;background:#ffffff;border:1px solid #ddd;border-radius:10px;font-size:13px;">
+    <h2 style="margin:0 0 10px;font-size:18px;">${escapeHtml(refundTitle)}: ${escapeHtml(order.order_number)}</h2>
+    <p style="margin:0 0 6px;"><strong>Customer:</strong> ${escapeHtml(order.customer_name)} (${escapeHtml(order.customer_phone)})</p>
+    <p style="margin:0 0 6px;"><strong>Refund Amount:</strong> ₹${refund.amount_inr}</p>
+    <p style="margin:0 0 6px;"><strong>Refund ID:</strong> ${escapeHtml(refund.refund_id)}</p>
+    <p style="margin:0;"><strong>Reason:</strong> ${escapeHtml(cleanReason)}</p>
+  </div>
+</body>
+</html>`;
+
+  const [emailCustomer, emailOwner] = await Promise.all([
+    sendEmail(
+      order.customer_email,
+      `${refundTitle} (${order.order_number}) — ${env.BRAND_NAME}`,
+      customerHtml,
+      customerText,
+    ),
+    ownerEmail
+      ? sendEmail(
+          ownerEmail,
+          `Refund Issued ${order.order_number} (₹${refund.amount_inr})`,
+          ownerHtml,
+          ownerText,
+        )
+      : Promise.resolve(false),
+  ]);
+
+  return { email_customer: emailCustomer, email_owner: emailOwner };
+}
+
 /**
  * Send a diagnostic test email to the configured owner/SMTP address and return exact outcome.
  */

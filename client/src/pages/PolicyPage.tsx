@@ -72,7 +72,7 @@ const POLICIES: Record<Exclude<PolicySlug, 'contact'>, { title: string; updated:
     sections: [
       {
         heading: '1. Order Cancellations',
-        body: 'You may request an order cancellation via WhatsApp or email before the order is dispatched. Once shipped, orders cannot be cancelled.',
+        body: 'You may request an order cancellation directly on our Track Order page (verified with your checkout phone number) or via WhatsApp/email before the order is packed or dispatched. Once packed or shipped, orders cannot be cancelled.',
       },
       {
         heading: '2. Damaged or Wrong Pack Replacement',

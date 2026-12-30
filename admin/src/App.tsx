@@ -96,6 +96,11 @@ export function App() {
   const [orderSaveState, setOrderSaveState] = useState<
     Record<string, { status: 'saving' | 'saved' | 'error'; message?: string }>
   >({});
+  const [refundTarget, setRefundTarget] = useState<AdminOverview['orders'][number] | null>(null);
+  const [refundAmountInput, setRefundAmountInput] = useState('');
+  const [refundReasonInput, setRefundReasonInput] = useState('Customer requested cancellation');
+  const [refundSubmitting, setRefundSubmitting] = useState(false);
+  const [refundError, setRefundError] = useState<string | null>(null);
 
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [utmSource, setUtmSource] = useState('instagram');
@@ -221,6 +226,41 @@ export function App() {
         [orderNumber]: { status: 'error', message: msg },
       }));
       showToast(msg);
+    }
+  };
+
+  const handleOpenRefundModal = (order: AdminOverview['orders'][number]) => {
+    setRefundTarget(order);
+    setRefundAmountInput(String(order.total_inr));
+    setRefundReasonInput(order.shipping_address?._cancel_request?.reason || 'Customer requested cancellation');
+    setRefundError(null);
+  };
+
+  const handleConfirmRefund = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!refundTarget) return;
+    const amt = Number(refundAmountInput);
+    if (!Number.isFinite(amt) || amt <= 0 || amt > refundTarget.total_inr) {
+      setRefundError(`Enter a valid amount between ₹1 and ₹${refundTarget.total_inr}`);
+      return;
+    }
+
+    setRefundSubmitting(true);
+    setRefundError(null);
+    try {
+      const res = await adminApi.refundOrder(adminKey, refundTarget.order_number, {
+        amount_inr: amt,
+        reason: refundReasonInput.trim() || 'Customer requested cancellation',
+      });
+      showToast(
+        `Refund ₹${res.refund.amount_inr} issued (${res.refund.refund_id}) & email sent`,
+      );
+      setRefundTarget(null);
+      loadOverview(adminKey);
+    } catch (err) {
+      setRefundError(err instanceof Error ? err.message : 'Refund failed');
+    } finally {
+      setRefundSubmitting(false);
     }
   };
 
@@ -698,9 +738,29 @@ export function App() {
                           </td>
                           <td className="py-3.5 pr-4">
                             <p className="font-bold text-tamarind">₹{o.total_inr}</p>
-                            <p className="text-[11px] uppercase text-cardamom font-semibold">
+                            <p
+                              className={`text-[11px] uppercase font-semibold ${
+                                o.payment_status === 'refunded'
+                                  ? 'text-terracotta'
+                                  : o.payment_status === 'paid'
+                                    ? 'text-cardamom'
+                                    : 'text-amber-700'
+                              }`}
+                            >
                               {o.payment_provider} • {o.payment_status}
                             </p>
+                            {o.shipping_address?._refund?.refund_id && (
+                              <p className="mt-1 rounded bg-terracotta/10 px-1.5 py-0.5 text-[10px] font-semibold text-terracotta">
+                                Refunded ₹{o.shipping_address._refund.amount_inr} (
+                                {o.shipping_address._refund.refund_id})
+                              </p>
+                            )}
+                            {o.shipping_address?._cancel_request?.status === 'pending' &&
+                              o.order_status !== 'cancelled' && (
+                                <p className="mt-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                                  Cancel Req: {o.shipping_address._cancel_request.reason}
+                                </p>
+                              )}
                           </td>
                           <td className="py-3.5 pr-4">
                             <span className="rounded-full bg-turmeric/20 px-2.5 py-0.5 text-[10px] font-bold uppercase text-tamarind">
@@ -791,22 +851,33 @@ export function App() {
                             </div>
                           </td>
                           <td className="py-3.5">
-                            <a
-                              href={buildWhatsAppUrl(
-                                o.customer_phone,
-                                `Hi ${o.customer_name}! Update on your ${BRAND_NAME} order ${o.order_number} (₹${o.total_inr}): Status is now "${o.order_status}".${
-                                  trackingDrafts[o.order_number]?.tracking_number
-                                    ? ` Courier: ${trackingDrafts[o.order_number]?.courier || 'Courier'} (${trackingDrafts[o.order_number]?.tracking_number}).`
-                                    : ''
-                                } Track live status here: ${STOREFRONT_URL}/track-order?order=${encodeURIComponent(o.order_number)}`,
+                            <div className="flex flex-col items-start gap-1.5">
+                              <a
+                                href={buildWhatsAppUrl(
+                                  o.customer_phone,
+                                  `Hi ${o.customer_name}! Update on your ${BRAND_NAME} order ${o.order_number} (₹${o.total_inr}): Status is now "${o.order_status}".${
+                                    trackingDrafts[o.order_number]?.tracking_number
+                                      ? ` Courier: ${trackingDrafts[o.order_number]?.courier || 'Courier'} (${trackingDrafts[o.order_number]?.tracking_number}).`
+                                      : ''
+                                  } Track live status here: ${STOREFRONT_URL}/track-order?order=${encodeURIComponent(o.order_number)}`,
+                                )}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 rounded-full bg-[#1E8E5A]/10 px-2.5 py-1.5 text-[11px] font-bold text-[#1E8E5A] hover:bg-[#1E8E5A]/20"
+                              >
+                                <MessageCircle className="h-3.5 w-3.5" />
+                                Notify
+                              </a>
+                              {o.payment_status === 'paid' && !o.shipping_address?._refund?.refund_id && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenRefundModal(o)}
+                                  className="inline-flex items-center gap-1 rounded-full border border-terracotta/35 bg-terracotta/10 px-2.5 py-1 text-[10px] font-bold text-terracotta hover:bg-terracotta/20 cursor-pointer whitespace-nowrap"
+                                >
+                                  Refund &amp; Cancel
+                                </button>
                               )}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 rounded-full bg-[#1E8E5A]/10 px-2.5 py-1.5 text-[11px] font-bold text-[#1E8E5A] hover:bg-[#1E8E5A]/20"
-                            >
-                              <MessageCircle className="h-3.5 w-3.5" />
-                              Notify
-                            </a>
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -1208,6 +1279,92 @@ export function App() {
           </>
         )}
       </main>
+
+      {refundTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-tamarind/55 p-4 backdrop-blur-xs">
+          <form
+            onSubmit={handleConfirmRefund}
+            className="w-full max-w-md rounded-3xl border border-sand bg-white p-6 shadow-2xl space-y-4"
+          >
+            <div>
+              <span className="inline-block rounded-full bg-terracotta/15 px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-terracotta">
+                Razorpay Refund
+              </span>
+              <h2 className="mt-2 font-display text-xl font-bold text-tamarind">
+                Refund &amp; Cancel {refundTarget.order_number}
+              </h2>
+              <p className="mt-1 text-xs text-tamarind/70">
+                {refundTarget.customer_name} • {refundTarget.customer_phone} • Paid ₹
+                {refundTarget.total_inr}
+                {refundTarget.payment_id ? ` (${refundTarget.payment_id})` : ''}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 leading-relaxed">
+              Confirm pannadhum <strong>Razorpay Refund API</strong> call aagi amount customer-oda
+              original <strong>UPI / Card / Bank Account</strong> ku <strong>5–7 business days</strong>{' '}
+              la poidum + confirmation Gmail pogum.
+            </div>
+
+            {refundError && (
+              <div className="rounded-xl border border-terracotta/40 bg-terracotta/10 px-3 py-2 text-xs font-semibold text-terracotta">
+                {refundError}
+              </div>
+            )}
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="mb-1 block font-semibold text-tamarind">
+                  Refund Amount (₹ INR — Max ₹{refundTarget.total_inr})
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="1"
+                  max={refundTarget.total_inr}
+                  required
+                  value={refundAmountInput}
+                  onChange={(e) => setRefundAmountInput(e.target.value)}
+                  className="w-full rounded-xl border border-sand bg-cream px-3 py-2 text-sm font-bold text-tamarind"
+                />
+                <p className="mt-1 text-[11px] text-tamarind/60">
+                  Full refund = order cancels automatically. Partial refund = order stays active with
+                  refund recorded.
+                </p>
+              </div>
+              <div>
+                <label className="mb-1 block font-semibold text-tamarind">Reason</label>
+                <input
+                  value={refundReasonInput}
+                  onChange={(e) => setRefundReasonInput(e.target.value)}
+                  maxLength={300}
+                  className="w-full rounded-xl border border-sand bg-cream px-3 py-2 text-xs text-tamarind"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={refundSubmitting}
+                onClick={() => setRefundTarget(null)}
+                className="rounded-full border border-sand bg-cream px-4 py-2 text-xs font-semibold text-tamarind hover:bg-sand/60 cursor-pointer disabled:opacity-50"
+              >
+                Keep Order
+              </button>
+              <button
+                type="submit"
+                disabled={refundSubmitting}
+                className="rounded-full bg-terracotta px-5 py-2 text-xs font-bold text-cream shadow hover:bg-tamarind cursor-pointer disabled:opacity-60"
+              >
+                {refundSubmitting
+                  ? 'Processing Razorpay Refund...'
+                  : `Confirm Refund ₹${refundAmountInput || refundTarget.total_inr}`}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

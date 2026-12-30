@@ -6,6 +6,7 @@ import { FALLBACK_CATEGORIES, FALLBACK_PRODUCTS, FALLBACK_SOCIAL_LINKS } from '.
 import { listProducts } from '../services/catalogService.js';
 import {
   notifyOrderConfirmed,
+  notifyOrderRefunded,
   notifyOrderStatusUpdated,
   sendTestEmail,
   type NotificationOrderPayload,
@@ -402,6 +403,195 @@ adminRouter.post('/test-email', async (_req, res, next) => {
   try {
     const result = await sendTestEmail();
     res.status(result.sent ? 200 : 502).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+const refundOrderSchema = z.object({
+  amount_inr: z.coerce.number().positive('Refund amount must be greater than 0').optional(),
+  reason: z.string().trim().max(300).optional().default('Customer requested cancellation'),
+});
+
+adminRouter.post('/orders/:orderNumber/refund', async (req, res, next) => {
+  try {
+    const parsed = refundOrderSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues.map((i) => i.message).join(' • ') });
+      return;
+    }
+
+    if (!supabaseAdmin) {
+      res.status(503).json({ error: 'Supabase not configured' });
+      return;
+    }
+
+    const orderNumber = req.params.orderNumber.trim().toUpperCase();
+    const { data: dbOrder, error } = await supabaseAdmin
+      .from('orders')
+      .select(
+        'order_number, customer_name, customer_email, customer_phone, total_inr, order_status, payment_status, payment_provider, payment_id, shipping_address',
+      )
+      .eq('order_number', orderNumber)
+      .maybeSingle();
+
+    if (error || !dbOrder) {
+      res.status(404).json({ error: error?.message || `Order ${orderNumber} not found` });
+      return;
+    }
+
+    if (dbOrder.payment_status === 'refunded') {
+      res.status(400).json({ error: `Order ${orderNumber} is already refunded.` });
+      return;
+    }
+
+    if (dbOrder.payment_status !== 'paid') {
+      res.status(400).json({
+        error: `Order ${orderNumber} payment status is "${dbOrder.payment_status}". Only paid orders can be refunded.`,
+      });
+      return;
+    }
+
+    const totalInr = Number(dbOrder.total_inr);
+    const refundAmountInr = Number((parsed.data.amount_inr ?? totalInr).toFixed(2));
+    if (refundAmountInr > totalInr) {
+      res.status(400).json({
+        error: `Refund amount (₹${refundAmountInr}) cannot exceed order total (₹${totalInr}).`,
+      });
+      return;
+    }
+
+    const isPartial = refundAmountInr < totalInr;
+    const reason = parsed.data.reason || 'Customer requested cancellation';
+    const paymentId = String(dbOrder.payment_id || '');
+    const isSandboxPayment = !paymentId || paymentId.startsWith('pay_sandbox_');
+
+    let refundId = `rfnd_sandbox_${Date.now()}`;
+    let refundMode: 'live' | 'sandbox' = 'sandbox';
+
+    if (!isSandboxPayment) {
+      if (dbOrder.payment_provider !== 'razorpay') {
+        res.status(400).json({
+          error: `Automated refund is currently configured for Razorpay only (got "${dbOrder.payment_provider}").`,
+        });
+        return;
+      }
+      if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) {
+        res.status(503).json({ error: 'Razorpay credentials are not configured on server.' });
+        return;
+      }
+
+      const auth = Buffer.from(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`).toString('base64');
+      const rzpRes = await fetch(
+        `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/refund`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Basic ${auth}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            amount: Math.round(refundAmountInr * 100), // paise
+            speed: 'normal',
+            notes: {
+              order_number: orderNumber,
+              reason,
+            },
+          }),
+        },
+      );
+
+      const rzpJson = (await rzpRes.json().catch(() => ({}))) as {
+        id?: string;
+        error?: { description?: string; reason?: string };
+      };
+
+      if (!rzpRes.ok || !rzpJson.id) {
+        const msg =
+          rzpJson.error?.description ||
+          rzpJson.error?.reason ||
+          `Razorpay refund failed (${rzpRes.status})`;
+        res.status(502).json({ error: msg });
+        return;
+      }
+
+      refundId = rzpJson.id;
+      refundMode = 'live';
+    }
+
+    const currentAddress =
+      dbOrder.shipping_address && typeof dbOrder.shipping_address === 'object'
+        ? (dbOrder.shipping_address as Record<string, unknown>)
+        : {};
+
+    const existingCancelReq =
+      currentAddress._cancel_request && typeof currentAddress._cancel_request === 'object'
+        ? (currentAddress._cancel_request as Record<string, unknown>)
+        : null;
+
+    const refundRecord = {
+      refund_id: refundId,
+      amount_inr: refundAmountInr,
+      is_partial: isPartial,
+      reason,
+      mode: refundMode,
+      refunded_at: new Date().toISOString(),
+    };
+
+    const nextAddress: Record<string, unknown> = {
+      ...currentAddress,
+      _refund: refundRecord,
+      ...(existingCancelReq
+        ? { _cancel_request: { ...existingCancelReq, status: 'approved' } }
+        : {}),
+    };
+
+    const nextPaymentStatus = isPartial ? 'paid' : 'refunded';
+    const nextOrderStatus = isPartial ? dbOrder.order_status : 'cancelled';
+
+    const { error: updateErr } = await supabaseAdmin
+      .from('orders')
+      .update({
+        payment_status: nextPaymentStatus,
+        order_status: nextOrderStatus,
+        shipping_address: nextAddress,
+      })
+      .eq('order_number', orderNumber);
+
+    if (updateErr) {
+      res.status(500).json({
+        error: `Refund issued in Razorpay (${refundId}), but DB update failed: ${updateErr.message}`,
+      });
+      return;
+    }
+
+    const notifications = await notifyOrderRefunded(
+      {
+        order_number: dbOrder.order_number,
+        customer_name: dbOrder.customer_name,
+        customer_email: dbOrder.customer_email,
+        customer_phone: dbOrder.customer_phone,
+        total_inr: totalInr,
+        order_status: nextOrderStatus,
+        payment_status: nextPaymentStatus,
+        shipping_address: nextAddress as NotificationOrderPayload['shipping_address'],
+      },
+      {
+        refund_id: refundId,
+        amount_inr: refundAmountInr,
+        is_partial: isPartial,
+        reason,
+      },
+    );
+
+    res.json({
+      refunded: true,
+      order_number: orderNumber,
+      payment_status: nextPaymentStatus,
+      order_status: nextOrderStatus,
+      refund: refundRecord,
+      notifications,
+    });
   } catch (err) {
     next(err);
   }

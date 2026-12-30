@@ -95,6 +95,7 @@ interface EmailDeliveryResult {
   sent: boolean;
   provider: 'brevo' | 'apps_script' | 'smtp' | 'resend' | 'none';
   error?: string;
+  attempts?: Array<{ provider: string; error: string }>;
 }
 
 function extractEmailAddress(raw: string): string {
@@ -119,6 +120,7 @@ async function deliverEmail(
   );
   let lastProvider: EmailDeliveryResult['provider'] = 'none';
   let lastError: string | undefined;
+  const attempts: Array<{ provider: string; error: string }> = [];
 
   // 1. Brevo REST API over HTTPS (port 443 — 300/day free, strong transactional Inbox IP, works on Render Free)
   if (env.BREVO_API_KEY && senderEmail) {
@@ -146,9 +148,11 @@ async function deliverEmail(
       }
       const errText = await res.text();
       lastError = `Brevo ${res.status}: ${errText.slice(0, 250)}`;
+      attempts.push({ provider: 'brevo', error: lastError });
       console.warn('[Notify:Brevo] Failed:', lastError);
     } catch (err) {
       lastError = err instanceof Error ? err.message : String(err);
+      attempts.push({ provider: 'brevo', error: lastError });
       console.warn('[Notify:Brevo] Request error:', lastError);
     }
   }
@@ -175,12 +179,14 @@ async function deliverEmail(
       const text = await res.text();
       if (!res.ok) {
         lastError = `Apps Script HTTP ${res.status}: ${text.slice(0, 200)}`;
+        attempts.push({ provider: 'apps_script', error: lastError });
         console.warn('[Notify:AppsScript] Failed:', lastError);
       } else {
         try {
           const parsed = JSON.parse(text) as { ok?: boolean; error?: string };
           if (parsed.ok === false) {
             lastError = parsed.error || 'Apps Script returned ok=false';
+            attempts.push({ provider: 'apps_script', error: lastError });
             console.warn('[Notify:AppsScript] Error:', lastError);
           } else {
             return { sent: true, provider: 'apps_script' };
@@ -190,6 +196,7 @@ async function deliverEmail(
           if (text.toLowerCase().includes('<!doctype') || text.toLowerCase().includes('<html')) {
             lastError =
               'Apps Script returned HTML instead of JSON. Check Web App access is set to "Anyone" and redeploy.';
+            attempts.push({ provider: 'apps_script', error: lastError });
             console.warn('[Notify:AppsScript] Misconfigured:', lastError);
           } else {
             return { sent: true, provider: 'apps_script' };
@@ -198,6 +205,7 @@ async function deliverEmail(
       }
     } catch (err) {
       lastError = err instanceof Error ? err.message : String(err);
+      attempts.push({ provider: 'apps_script', error: lastError });
       console.warn('[Notify:AppsScript] Request error:', lastError);
     }
   }
@@ -218,6 +226,7 @@ async function deliverEmail(
       return { sent: true, provider: 'smtp' };
     } catch (err) {
       lastError = err instanceof Error ? err.message : String(err);
+      attempts.push({ provider: 'smtp', error: lastError });
       console.warn('[Notify:SMTP] Error sending email:', err);
     }
   }
@@ -245,9 +254,11 @@ async function deliverEmail(
       if (res.ok) return { sent: true, provider: 'resend' };
       const errText = await res.text();
       lastError = `Resend ${res.status}: ${errText}`;
+      attempts.push({ provider: 'resend', error: lastError });
       console.warn(`[Notify:Email] Resend failed (${res.status}):`, errText);
     } catch (err) {
       lastError = err instanceof Error ? err.message : String(err);
+      attempts.push({ provider: 'resend', error: lastError });
       console.warn('[Notify:Email] Error sending email:', err);
     }
   }
@@ -258,6 +269,7 @@ async function deliverEmail(
     error:
       lastError ||
       'No BREVO_API_KEY, GMAIL_SCRIPT_URL, SMTP_USER/SMTP_PASS, or RESEND_API_KEY configured',
+    attempts,
   };
 }
 
@@ -656,6 +668,7 @@ export async function sendTestEmail(): Promise<{
   to: string;
   provider: 'brevo' | 'apps_script' | 'smtp' | 'resend' | 'none';
   error?: string;
+  attempts?: Array<{ provider: string; error: string }>;
 }> {
   const to = env.NOTIFY_OWNER_EMAIL || env.SMTP_USER;
   if (!to) {

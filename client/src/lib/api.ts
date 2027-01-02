@@ -139,6 +139,26 @@ export const api = {
       }>;
     }>(`/pincode/${encodeURIComponent(pin)}`),
 
+  getShippingQuote: (payload: {
+    delivery_pincode: string;
+    state?: string;
+    items: Array<{ sku?: string; variant_label?: string; quantity: number }>;
+  }) =>
+    request<{
+      shipping_inr: number;
+      courier_name: string | null;
+      courier_company_id: number | null;
+      etd: string | null;
+      estimated_delivery_days: string | null;
+      weight_kg: number;
+      pickup_pincode: string;
+      delivery_pincode: string;
+      source: 'shiprocket_live' | 'fallback';
+    }>('/courier/quote', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
   trackOrder: (orderNumber: string) =>
     request<{
       order: {

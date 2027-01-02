@@ -58,7 +58,7 @@ const POLICIES: Record<Exclude<PolicySlug, 'contact'>, { title: string; updated:
       },
       {
         heading: '2. Shipping Charges',
-        body: 'Free pan-India shipping is automatically applied on all prepaid orders with no minimum order value.',
+        body: 'Courier charges are calculated live at checkout based on your delivery PIN code and total pack weight via our Shiprocket courier partners (with transparent zone/weight fallback rates if live lookup is temporarily unavailable).',
       },
       {
         heading: '3. Delivery Duration by Region',

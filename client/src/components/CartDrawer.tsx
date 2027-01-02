@@ -14,8 +14,6 @@ export function CartDrawer({ onProceedCheckout }: CartDrawerProps) {
     isCartOpen,
     closeCart,
     subtotalInr,
-    shippingInr,
-    totalInr,
     updateQuantity,
     removeItem,
   } = useCart();
@@ -24,7 +22,7 @@ export function CartDrawer({ onProceedCheckout }: CartDrawerProps) {
 
   const handleCheckoutClick = () => {
     trackCommerceEvent('InitiateCheckout', {
-      valueInr: totalInr,
+      valueInr: subtotalInr,
       contentIds: items.map((i) => i.variant.sku),
     });
     closeCart();
@@ -49,9 +47,9 @@ export function CartDrawer({ onProceedCheckout }: CartDrawerProps) {
           </button>
         </div>
 
-        {/* Free shipping banner */}
-        <div className="bg-sand/50 px-4 sm:px-6 py-2.5 text-xs font-semibold text-cardamom">
-          ✓ FREE pan-India shipping on all orders
+        {/* Live shipping banner */}
+        <div className="bg-sand/50 px-4 sm:px-6 py-2.5 text-xs font-semibold text-tamarind">
+          Courier charge auto-calculated by PIN code &amp; weight at checkout
         </div>
 
         {/* Items */}
@@ -131,12 +129,12 @@ export function CartDrawer({ onProceedCheckout }: CartDrawerProps) {
                 <span>₹{subtotalInr}</span>
               </div>
               <div className="flex justify-between text-tamarind/70">
-                <span>Shipping</span>
-                <span>{shippingInr === 0 ? 'FREE' : `₹${shippingInr}`}</span>
+                <span>Courier / Shipping</span>
+                <span className="text-xs font-semibold text-tamarind/65">At checkout (by PIN)</span>
               </div>
               <div className="flex justify-between border-t border-sand pt-2 text-base font-bold text-tamarind">
-                <span>Total (Prepaid Online)</span>
-                <span>₹{totalInr}</span>
+                <span>Subtotal</span>
+                <span>₹{subtotalInr}</span>
               </div>
             </div>
 
@@ -146,11 +144,11 @@ export function CartDrawer({ onProceedCheckout }: CartDrawerProps) {
               className="flex w-full items-center justify-center gap-2 rounded-full bg-tamarind py-3.5 text-sm font-semibold text-cream shadow-md transition hover:bg-terracotta cursor-pointer"
             >
               <Lock className="h-4 w-4" />
-              Pay Online • ₹{totalInr}
+              Checkout Online • ₹{subtotalInr}
             </button>
 
             <a
-              href={buildCartWhatsAppShareUrl(items, totalInr)}
+              href={buildCartWhatsAppShareUrl(items, subtotalInr)}
               target="_blank"
               rel="noreferrer"
               className="flex w-full items-center justify-center gap-2 rounded-full border border-cardamom/30 py-2.5 text-xs font-semibold text-cardamom transition hover:bg-cardamom/5"

@@ -1,11 +1,49 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
+import { z } from 'zod';
 import { env } from '../config/env.js';
 import { supabaseAdmin } from '../config/supabase.js';
 import { notifyOrderStatusUpdated, type NotificationOrderPayload } from '../services/notificationService.js';
-import { mapShiprocketStatus, type ShiprocketMeta } from '../services/shiprocketService.js';
+import {
+  getShiprocketShippingQuote,
+  mapShiprocketStatus,
+  type ShiprocketMeta,
+} from '../services/shiprocketService.js';
 
 export const shiprocketRouter = Router();
+
+const shippingQuoteSchema = z.object({
+  delivery_pincode: z.string().trim().regex(/^\d{6}$/, 'Enter a valid 6-digit PIN code'),
+  state: z.string().trim().optional().default(''),
+  items: z
+    .array(
+      z.object({
+        sku: z.string().optional().default(''),
+        variant_label: z.string().optional().default(''),
+        quantity: z.number().int().min(1).max(25),
+      }),
+    )
+    .min(1),
+});
+
+shiprocketRouter.post('/quote', async (req, res, next) => {
+  try {
+    const parsed = shippingQuoteSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues.map((i) => i.message).join(' • ') });
+      return;
+    }
+
+    const quote = await getShiprocketShippingQuote({
+      deliveryPincode: parsed.data.delivery_pincode,
+      state: parsed.data.state,
+      items: parsed.data.items,
+    });
+    res.json(quote);
+  } catch (err) {
+    next(err);
+  }
+});
 
 /**
  * Shiprocket Tracking Webhook

@@ -67,6 +67,8 @@ services:
       - key: SHIPROCKET_PASSWORD
         sync: false
       - key: SHIPROCKET_PICKUP_LOCATION
-        value: Primary
+        value: home
+      - key: SHIPROCKET_PICKUP_PINCODE
+        value: "624306"
       - key: SHIPROCKET_WEBHOOK_SECRET
         sync: false

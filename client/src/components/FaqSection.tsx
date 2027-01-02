@@ -13,8 +13,8 @@ const FAQS = [
     a: 'Our tamarind stays fresh and soft for up to 12 months. Keep it sealed in the resealable airtight pouch (or an airtight glass/steel jar) in a cool, dry pantry away from moisture.',
   },
   {
-    q: 'How many days does delivery take & is shipping free?',
-    a: 'Dindigul & nearby districts arrive in 1–2 business days, Rest of Tamil Nadu & Puducherry in 2–4 days, South India in 3–5 days, and Rest of India in 5–7 days. Shipping is FREE on all prepaid orders.',
+    q: 'How many days does delivery take & how are courier charges calculated?',
+    a: 'Dindigul & nearby districts arrive in 1–2 business days, Rest of Tamil Nadu & Puducherry in 2–4 days, South India in 3–5 days, and Rest of India in 5–7 days. Live courier charges are automatically calculated at checkout from our Dindigul hub (624306) based on your PIN code and pack weight via Shiprocket.',
   },
   {
     q: 'Why do you only accept Prepaid Online Payments (No COD)?',

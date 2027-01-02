@@ -9,7 +9,10 @@ import {
   notifyOrderConfirmed,
   type NotificationOrderPayload,
 } from '../services/notificationService.js';
-import { syncOrderToShiprocket } from '../services/shiprocketService.js';
+import {
+  getShiprocketShippingQuote,
+  syncOrderToShiprocket,
+} from '../services/shiprocketService.js';
 
 export const ordersRouter = Router();
 
@@ -193,10 +196,24 @@ ordersRouter.post('/checkout', async (req, res, next) => {
       });
     }
 
-    // Free pan-India shipping on all prepaid orders
-    const shipping = 0;
-    const total = Number(subtotal.toFixed(2));
+    // Compute live courier shipping charge server-side via Shiprocket (with safe zone/weight fallback)
+    const shippingQuote = await getShiprocketShippingQuote({
+      deliveryPincode: shipping_address.postal_code,
+      state: shipping_address.state,
+      items: lineItems.map((li) => ({
+        variant_label: li.variant_label,
+        sku: li.sku,
+        quantity: li.quantity,
+      })),
+    });
+    const shipping = shippingQuote.shipping_inr;
+    const total = Number((subtotal + shipping).toFixed(2));
     const orderNumber = generateOrderNumber();
+
+    const shippingAddressWithQuote = {
+      ...shipping_address,
+      _shipping_quote: shippingQuote,
+    };
 
     // Create gateway order / payment intent
     let paymentMode: 'live' | 'sandbox' = 'sandbox';
@@ -280,7 +297,7 @@ ordersRouter.post('/checkout', async (req, res, next) => {
           customer_name,
           customer_email,
           customer_phone,
-          shipping_address,
+          shipping_address: shippingAddressWithQuote,
           subtotal_inr: subtotal,
           shipping_inr: shipping,
           total_inr: total,

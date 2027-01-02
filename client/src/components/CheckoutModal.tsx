@@ -92,7 +92,7 @@ interface CheckoutModalProps {
 }
 
 export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
-  const { items, subtotalInr, shippingInr, totalInr, clearCart } = useCart();
+  const { items, subtotalInr, clearCart } = useCart();
 
   const provider = 'razorpay' as const;
   const [name, setName] = useState('');
@@ -109,6 +109,16 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
   const [selectedPlace, setSelectedPlace] = useState('');
   const [pinLookupStatus, setPinLookupStatus] = useState<'idle' | 'loading' | 'found' | 'not_found'>('idle');
 
+  const [shippingQuote, setShippingQuote] = useState<{
+    shipping_inr: number;
+    courier_name: string | null;
+    etd: string | null;
+    estimated_delivery_days: string | null;
+    weight_kg: number;
+    source: 'shiprocket_live' | 'fallback';
+  } | null>(null);
+  const [shippingLoading, setShippingLoading] = useState(false);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<{
@@ -121,6 +131,11 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
   const availableCities = STATE_CITIES[stateName] ?? [];
   const stateOptions = stateName && !STATE_CITIES[stateName] ? [stateName, ...Object.keys(STATE_CITIES)] : Object.keys(STATE_CITIES);
   const deliveryEstimate = getDeliveryEstimate(stateName, city);
+  const computedShippingInr = shippingQuote?.shipping_inr ?? null;
+  const payableTotalInr = Number((subtotalInr + (computedShippingInr ?? 0)).toFixed(2));
+  const cartQuoteSignature = items
+    .map((i) => `${i.variant?.sku || i.product.sku}:${i.variant?.label || ''}:${i.quantity}`)
+    .join('|');
 
   useEffect(() => {
     const cleanPin = postalCode.replace(/\D/g, '');
@@ -172,6 +187,45 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
       cancelled = true;
     };
   }, [postalCode]);
+
+  useEffect(() => {
+    const cleanPin = postalCode.replace(/\D/g, '');
+    if (cleanPin.length !== 6 || items.length === 0) {
+      setShippingQuote(null);
+      setShippingLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setShippingLoading(true);
+    api
+      .getShippingQuote({
+        delivery_pincode: cleanPin,
+        state: stateName,
+        items: items.map((i) => ({
+          sku: i.variant?.sku || i.product.sku,
+          variant_label: i.variant?.label || i.product.weight_label,
+          quantity: i.quantity,
+        })),
+      })
+      .then((res) => {
+        if (!cancelled) {
+          setShippingQuote(res);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setShippingQuote(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setShippingLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [postalCode, stateName, cartQuoteSignature, items]);
 
   if (!isOpen) return null;
 
@@ -599,11 +653,27 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
               <div>
                 <p className="font-bold text-tamarind">
                   Estimated Delivery{city ? ` to ${city}` : ` (${stateName})`}:{' '}
-                  <span className="text-cardamom">{deliveryEstimate.daysText}</span>
+                  <span className="text-cardamom">
+                    {shippingQuote?.estimated_delivery_days
+                      ? `${shippingQuote.estimated_delivery_days} days`
+                      : deliveryEstimate.daysText}
+                  </span>
                 </p>
                 <p className="text-tamarind/70">
-                  Expected arrival: <strong>{deliveryEstimate.dateRangeText}</strong> (Dispatched
-                  within 24–48 hrs)
+                  {shippingQuote?.etd ? (
+                    <>
+                      Expected arrival: <strong>{shippingQuote.etd}</strong>
+                    </>
+                  ) : (
+                    <>
+                      Expected arrival: <strong>{deliveryEstimate.dateRangeText}</strong>
+                    </>
+                  )}
+                  {shippingQuote?.courier_name ? (
+                    <> • Courier: <strong>{shippingQuote.courier_name}</strong></>
+                  ) : (
+                    ' (Dispatched within 24–48 hrs)'
+                  )}
                 </p>
               </div>
             </div>
@@ -635,21 +705,42 @@ export function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
                 <span>₹{subtotalInr}</span>
               </div>
               <div className="flex justify-between text-tamarind/70">
-                <span>Shipping</span>
-                <span>{shippingInr === 0 ? 'FREE' : `₹${shippingInr}`}</span>
+                <span>
+                  Courier Charge
+                  {shippingQuote?.weight_kg ? ` (${shippingQuote.weight_kg} kg)` : ''}
+                </span>
+                <span>
+                  {shippingLoading
+                    ? 'Calculating...'
+                    : computedShippingInr !== null
+                      ? `₹${computedShippingInr}`
+                      : 'Enter 6-digit PIN'}
+                </span>
               </div>
               <div className="flex justify-between border-t border-sand pt-2 font-bold text-tamarind">
                 <span>Payable Online</span>
-                <span>₹{totalInr}</span>
+                <span>
+                  {shippingLoading
+                    ? '...'
+                    : computedShippingInr !== null
+                      ? `₹${payableTotalInr}`
+                      : `₹${subtotalInr} + Shipping`}
+                </span>
               </div>
             </div>
 
             <button
               type="submit"
-              disabled={loading || items.length === 0}
+              disabled={loading || shippingLoading || items.length === 0}
               className="flex w-full items-center justify-center gap-2 rounded-full bg-tamarind py-3.5 text-sm font-semibold text-cream shadow-md transition hover:bg-terracotta disabled:opacity-50 cursor-pointer"
             >
-              {loading ? 'Processing Secure Payment...' : `Pay ₹${totalInr} with Razorpay`}
+              {loading
+                ? 'Processing Secure Payment...'
+                : shippingLoading
+                  ? 'Calculating Courier Charge...'
+                  : computedShippingInr !== null
+                    ? `Pay ₹${payableTotalInr} with Razorpay`
+                    : `Continue • ₹${subtotalInr} + Courier`}
             </button>
             <div className="flex justify-center pt-1">
               <FssaiBadge compact />

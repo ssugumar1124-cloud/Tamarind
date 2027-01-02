@@ -124,7 +124,7 @@ adminRouter.get('/overview', async (req, res, next) => {
         shiprocket_configured: isShiprocketConfigured(),
         shiprocket_pickup_location: env.SHIPROCKET_PICKUP_LOCATION || 'Primary',
         shiprocket_webhook_configured: Boolean(env.SHIPROCKET_WEBHOOK_SECRET.trim()),
-        shiprocket_webhook_url: `${baseUrl}/api/shiprocket/webhook`,
+        shiprocket_webhook_url: `${baseUrl}/api/courier/webhook`,
         feeds: {
           meta_catalog_csv: `${baseUrl}/api/feeds/meta-catalog.csv`,
           google_merchant_xml: `${baseUrl}/api/feeds/google-merchant.xml`,

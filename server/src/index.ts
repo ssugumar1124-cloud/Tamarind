@@ -68,6 +68,7 @@ app.use('/api/feeds', feedsRouter);
 app.use('/api/tracking', trackingRouter);
 app.use('/api/orders', ordersRouter);
 app.use('/api/pincode', pincodeRouter);
+app.use('/api/courier', shiprocketRouter);
 app.use('/api/shiprocket', shiprocketRouter);
 app.use('/api/social', socialRouter);
 app.use('/api/admin', adminRouter);

@@ -10,8 +10,8 @@ export const shiprocketRouter = Router();
 /**
  * Shiprocket Tracking Webhook
  * Configure in Shiprocket Panel -> Settings -> API -> Webhooks
- * URL: https://<your-api>/api/shiprocket/webhook
- * Header: x-api-key = <SHIPROCKET_WEBHOOK_SECRET>
+ * URL: https://<your-api>/api/courier/webhook  (avoids restricted "shiprocket" keyword)
+ * Header: x-api-key OR Authorization = <SHIPROCKET_WEBHOOK_SECRET> (optional "Bearer " prefix supported)
  */
 shiprocketRouter.post('/webhook', async (req, res, next) => {
   try {
@@ -21,7 +21,12 @@ shiprocketRouter.post('/webhook', async (req, res, next) => {
       return;
     }
 
-    const providedKey = (req.header('x-api-key') || '').trim();
+    const rawAuthHeader = (
+      req.header('x-api-key') ||
+      req.header('authorization') ||
+      ''
+    ).trim();
+    const providedKey = rawAuthHeader.replace(/^Bearer\s+/i, '').trim();
     const provBuf = Buffer.from(providedKey);
     const expBuf = Buffer.from(configuredSecret);
     if (provBuf.length !== expBuf.length || !crypto.timingSafeEqual(provBuf, expBuf)) {
